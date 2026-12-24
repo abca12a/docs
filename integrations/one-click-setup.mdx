@@ -1,0 +1,103 @@
+---
+title: "客户端一键导入"
+description: "从 DimiLinks 控制台一键导入密钥到 Magpie（推荐）、CC Switch 与 Cherry Studio，含真实协议与参数对照。"
+icon: "share-from-square"
+---
+
+DimiLinks 控制台（[API 密钥](https://dimilinks.com/console/token)）为每把密钥提供开箱即用的快速接入能力，自动按密钥分组与模型族匹配正确的网关地址，避免手填时少写或多写 `/v1`。
+
+## 三种导入方式对比
+
+| 客户端 | 适用场景 | 控制台入口说明 | 传递协议 |
+| --- | --- | --- | --- |
+| **Magpie（主推）** | 统一托管多个 AI 工具，尤其是 **Codex CLI** 与多模型切换 | 所有密钥均支持，在密钥展开栏打开接入引导并一键跳转 | `https://usemagpie.ai/import#...`（密钥仅放 URL `#` fragment，不会发送到服务器） |
+| **CC Switch** | 快速切换 Claude Code / Gemini CLI 的本机配置 | 针对 **Claude** 与 **Gemini** 密钥显示（GPT 密钥已统一引导至 Magpie） | `ccswitch://v1/import?...` |
+| **Cherry Studio** | 桌面全能对话与知识库客户端 | 针对各类密钥按模型族生成对应配置 | `cherrystudio://providers/api-keys?v=1&data=...` |
+
+## 1. Magpie 一键导入（主推）
+
+[Magpie](https://usemagpie.ai/) 可以集中管理你的 API 供应商，并将 Codex CLI 等工具的请求自动适配到 DimiLinks 已稳定验证的 Chat Completions 与 Anthropic 链路。
+
+### 操作步骤
+
+1. 进入 [控制台 · API 密钥](https://dimilinks.com/console/token)，展开目标密钥行。
+2. 点击接入引导，确认协议地址与模型范围后点击 **Add to Magpie** 一键导入。
+3. 浏览器打开 Magpie 导入页，在本地完成保存。
+
+### 导入链接结构
+
+```text
+https://usemagpie.ai/import#name=DimiLinks&id=dimilinks-key-42&chat=https%3A%2F%2Fapi-direct.dimilinks.com%2Fv1&anthropic=https%3A%2F%2Fapi-direct.dimilinks.com%2F&key=sk-...
+```
+
+| Fragment 参数 | 说明 |
+| --- | --- |
+| `name` | 供应商显示名称（最长 80 字符，未命名时默认 `DimiLinks #<id>`） |
+| `id` | 唯一标识，格式为 `dimilinks-key-<token_id>` |
+| `chat` | OpenAI Chat Completions 地址：`https://api-direct.dimilinks.com/v1` |
+| `anthropic` | Anthropic 原生地址：`https://api-direct.dimilinks.com/` |
+| `models` | 可选；当密钥启用模型白名单时以逗号分隔附带 |
+| `key` | 你的 DimiLinks API Key（位于 `#` fragment 中，浏览器不会将其发送给任何远程 HTTP 服务器） |
+
+<Note>
+  DimiLinks 直连 Responses API 仍在全模型实测验证中，因此 Magpie 导入链接仅声明已验证就绪的 `chat` 与 `anthropic` 协议；在 Magpie 内将 Codex 指向 Chat 链路即可稳定使用。
+</Note>
+
+## 2. CC Switch 一键导入（Claude / Gemini）
+
+对于绑定了 `Claude Code  MAX` 或 `Gemini` 分组（或限定对应模型族）的密钥，控制台提供 **导入到 CC Switch** 按钮。
+
+### Deep Link 结构
+
+```text
+ccswitch://v1/import?resource=provider&app=claude&name=My%20Claude&apiKey=sk-...&endpoint=https%3A%2F%2Fapi-direct.dimilinks.com%2F
+```
+
+| 参数 | 说明 |
+| --- | --- |
+| `resource` | 固定为 `provider` |
+| `app` | `claude` 或 `gemini`（手动构造 OpenAI 兼容配置时也可传 `codex`） |
+| `name` | 在 CC Switch 中显示的供应商名称 |
+| `apiKey` | DimiLinks API Key |
+| `endpoint` | 目标协议对应的网关地址（见下表，原生协议含结尾斜杠 `/`） |
+| `model` | 可选；当密钥仅限定 1 个模型且与目标 `app` 一致时自动附带 |
+
+## 3. Cherry Studio 一键导入
+
+控制台生成的 Deep Link 格式如下：
+
+```text
+cherrystudio://providers/api-keys?v=1&data=<urlsafe-base64>
+```
+
+其中 `data` 是对以下 JSON 做 URL-safe Base64 编码的结果：
+
+```json
+{
+  "id": "dimilinks-token-42",
+  "name": "DimiLinks",
+  "apiKey": "sk-...",
+  "baseUrl": "https://api-direct.dimilinks.com/v1",
+  "type": "anthropic"
+}
+```
+
+## 各客户端与协议地址对照表
+
+不同客户端对尾部斜杠与 `/v1` 的拼接行为略有差异，控制台一键导入严格按以下规则下发（手动配置时请同样遵循）：
+
+| 密钥模型族 | CC Switch `app` | CC Switch `endpoint` | Cherry Studio `type` | Cherry Studio `baseUrl` |
+| --- | --- | --- | --- | --- |
+| Claude 系列 | `claude` | `https://api-direct.dimilinks.com/` | `anthropic` | `https://api-direct.dimilinks.com/v1` |
+| Gemini 系列 | `gemini` | `https://api-direct.dimilinks.com/` | `gemini` | `https://api-direct.dimilinks.com/` |
+| GPT / 国产 / 通用 | *(推荐使用 Magpie)* | `https://api-direct.dimilinks.com/v1` | `openai` | `https://api-direct.dimilinks.com/v1` |
+
+<Tip>
+  如果你使用 Claude 原生 SDK 或 Claude Code 手动配置环境变量，`ANTHROPIC_BASE_URL` 仍应填写 `https://api-direct.dimilinks.com/`（不带 `/v1`）；表格中 Cherry Studio 的 `baseUrl` 带 `/v1` 是针对 Cherry Studio 客户端自身的路径拼接行为。
+</Tip>
+
+## 导入失败排查
+
+- **点击无反应**：本地尚未安装对应客户端，或浏览器拦截了自定义协议跳转（`ccswitch://` / `cherrystudio://`）。
+- **CC Switch 中找不到刚导入的配置**：CC Switch 按工具分栏存放配置（Claude / Gemini 各自独立），请先切换到对应工具页签。
+- **测试连接报 `403`**：密钥所属分组与所选模型不匹配，请核对 [模型与定价总览](/models/overview)。

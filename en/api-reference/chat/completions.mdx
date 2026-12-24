@@ -80,7 +80,7 @@ data: {"id":"chatcmpl_xxx","object":"chat.completion.chunk","model":"gpt-5.5",
 
 ## Parameters
 
-The table lists common fields. Any unlisted field is passed through to the upstream provider when the model supports it.
+The table lists common fields. Any unlisted field is passed through to the model service when the model supports it.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -182,4 +182,4 @@ When the model returns `tool_calls`, execute the tool, add its result to `messag
 
 ## Error handling
 
-Failed requests return the OpenAI-style `error` wrapper. See [Errors](/en/api-reference/errors). If an upstream connection closes during a streaming request, the final event may not be `[DONE]`; treat a closed connection as a retryable error as well.
+Failed requests return the OpenAI-style `error` wrapper. See [Errors](/en/api-reference/errors). If a remote connection closes during a streaming request, the final event may not be `[DONE]`; treat a closed connection as a retryable error as well.

@@ -1,61 +1,59 @@
 ---
-title: "List models"
-description: "查询当前 API Key 可用的模型。"
-openapi: "GET /models"
+title: "查询可用模型（List models）"
+description: "通过 GET /v1/models 或 GET /v1beta/models 动态获取当前 API Key 可调用的全部模型。"
+openapi: "GET /v1/models"
 icon: "boxes-stacked"
 ---
 
-查询当前密钥可以调用的模型列表。返回的 `data[]` 同时包含文本、图片、视频模型，可按 `id` 命名前缀区分。
+查询当前 API Key 被授权调用的模型列表。相比文档静态表，强烈建议在你的业务服务或客户端中把 `/v1/models`（以及免鉴权的 `/api/pricing`）作为运行时事实源。
 
-## 请求
+## 请求方式
+
+### OpenAI 兼容格式（默认）
 
 ```bash
 curl "https://api-direct.dimilinks.com/v1/models" \
   -H "Authorization: Bearer $DIMILINKS_API_KEY"
 ```
 
-## 响应
+响应示例（节选）：
 
 ```json
 {
   "object": "list",
   "data": [
-    { "id": "claude-opus-4-8",       "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "claude-sonnet-5",       "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "claude-haiku-4-5",      "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "gpt-5.5",               "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "gpt-5.6-terra",         "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "kimi-k2.7-code",        "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "qwen3.7-max",           "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "gpt-image-2",           "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "gpt-image-2.5-flare",    "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "gpt-image-2.5-sunburst", "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "nano-banana-pro",        "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "minimax-h3",             "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "seedance 2.0",           "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "seedance 2.5",           "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "doubao-seedance-2-5-260628", "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "grok-imagine-video",    "object": "model", "created": 1777080000, "owned_by": "" }
+    { "id": "gpt-6.3-astra", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "gpt-6.2-sol", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "claude-sonnet-5-6", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "claude-opus-5-6", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "gemini-4-neon", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "deepseek-v4-pro", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "gpt-image-2.5-flare", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "gemini-nano-banana-3", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "seedance-2.5-720p-sec", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "wan-3.0-720p", "object": "model", "created": 1798080000, "owned_by": "" }
   ]
 }
 ```
 
-## 推荐模型
+### 按协议头自动切换返回格式
 
-| 用途 | 推荐模型 |
+网关会根据请求头或路径自动匹配对应 SDK 期望的模型列表结构：
+
+| 请求方式 | 返回格式 |
 | --- | --- |
-| 通用对话、写作、长文档处理 | `claude-sonnet-5`、`claude-opus-4-8`、`gpt-5.5` |
-| 复杂推理 / 编码 | `claude-opus-4-8`、`kimi-k2.7-code`、`gpt-5.6-terra` |
-| 低成本批量任务 | `claude-haiku-4-5`、`gpt-5.4-mini`、`deepseek-v4-flash` |
-| 图片生成 / 编辑 | `gpt-image-2`、`gpt-image-2.5-flare`、`gpt-image-2.5-sunburst`、`nano-banana-pro` |
-| 视频生成（`seedance/h3` 分组，按秒计费） | `minimax-h3`、`seedance 2.0`、`seedance 2.5` |
-| 视频生成（`doubao seedance` 分组，仅 720p、按 token 计费） | `doubao-seedance-2-5-260628`、`doubao-seedance-2-0-260128` |
-| 视频生成（短视频） | `grok-imagine-video` |
+| `GET /v1/models` + `Authorization: Bearer ...` | OpenAI 标准 `{ "object": "list", "data": [...] }` |
+| `GET /v1/models` + `x-api-key` + `anthropic-version` | Anthropic 原生模型列表结构 |
+| `GET /v1beta/models`（或 `/v1/models` + `x-goog-api-key`） | Gemini 原生模型列表结构 |
 
-## 使用建议
+## `/v1/models` 与 `/api/pricing` 的分工
 
-- 模型清单会随线上能力调整，请把 `/v1/models` 作为运行时来源，不要写死硬编码。
-- 查看近期型号和能力字段的选择方法，请继续阅读 [模型选择与更新](/api-reference/model-guide)。
-- 不同模型属于不同分组，分组直接决定计费倍率，详见 [Model groups & pricing](/api-reference/groups-and-pricing)。
-- 如果返回 `403 model_not_allowed`，请检查这把密钥是否被授权调用该模型；多数情况是 API Key 可用分组与目标模型 `enable_groups` 没有交集。
-- 文本模型默认走 `/v1/chat/completions` 或 `/v1/messages`；图片走 `/v1/images/*`；视频走 `/v1/videos/*`。
+| 接口 | 是否需要鉴权 | 返回内容 | 适用场景 |
+| --- | --- | --- | --- |
+| `GET /v1/models` | 是 | **当前密钥**有权限调用的模型 ID 集合 | 客户端自动拉取下拉选项、校验单把密钥权限 |
+| `GET /api/pricing` | 否 | **平台全量**分组、倍率、计费表达式、分辨率与参数规范 | 费用估算、分组选择器、展示完整模型广场 |
+
+## 下一步
+
+- 查看现网全部 63 款模型的能力与价格速查表：[模型与定价总览](/models/overview)
+- 了解分组倍率与结构化计费字段：[分组与计费规则](/api-reference/groups-and-pricing)

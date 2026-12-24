@@ -1,0 +1,165 @@
+---
+title: "Anthropic 原生对话（Messages）"
+description: "通过 POST /v1/messages 使用 Anthropic 原生协议调用 Claude Sonnet 5.6、Opus 5.6、Haiku 5.5 全系列。"
+openapi: "POST /v1/messages"
+icon: "brain"
+---
+
+`POST /v1/messages` 提供完整的 Anthropic 原生协议支持，适用于 Anthropic 官方 SDK、Claude Code 以及需要原生 `system` 内容块、Prompt Caching、Tool Use 与 `thinking` 思考模式的场景。调用本接口需使用绑定 **`Claude Code  MAX`** 分组（双空格）的 API Key。
+
+## 请求地址与鉴权
+
+```http
+POST https://api-direct.dimilinks.com/v1/messages
+Content-Type: application/json
+Authorization: Bearer <DIMILINKS_API_KEY>
+anthropic-version: 2023-06-01
+```
+
+网关同时支持 `Authorization: Bearer <KEY>` 与 Anthropic 原生请求头 `x-api-key: <KEY>`。
+
+<Warning>
+  使用 Anthropic 官方 SDK 时，`base_url` 应填写 **`https://api-direct.dimilinks.com/`**（不要带 `/v1`）。SDK 会自动拼接 `/v1/messages`；若多写了 `/v1`，请求路径将变成错误的 `/v1/v1/messages`。
+</Warning>
+
+## 基础示例
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/messages" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 1024,
+    "system": "你是一位简洁的中文软件架构师。",
+    "messages": [
+      {"role": "user", "content": "解释一下什么是幂等键（Idempotency Key）。"}
+    ]
+  }'
+```
+
+响应示例（节选）：
+
+```json
+{
+  "id": "msg_xxx",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-6",
+  "content": [
+    {
+      "type": "text",
+      "text": "幂等键是由客户端为单次写操作生成的唯一标识，服务端据此识别重试请求并返回首次执行结果，避免重复扣费或重复创建。"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 36,
+    "output_tokens": 48
+  }
+}
+```
+
+## 流式输出
+
+设置 `"stream": true`，网关会按 Anthropic 原生 SSE 协议依次推送 `message_start`、`content_block_start`、`content_block_delta`、`content_block_stop`、`message_delta` 与 `message_stop` 事件：
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/messages" \
+  -H "x-api-key: $DIMILINKS_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "Content-Type: application/json" \
+  -N \
+  -d '{
+    "model": "claude-opus-5-6",
+    "max_tokens": 1024,
+    "stream": true,
+    "messages": [
+      {"role": "user", "content": "设计一个高并发限流器的核心数据结构"}
+    ]
+  }'
+```
+
+## 常用参数
+
+| 参数 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `model` | string | 是 | Claude 模型 ID，主力推荐 `claude-sonnet-5-6`、`claude-opus-5-6`、`claude-haiku-5-5`。 |
+| `max_tokens` | integer | 是 | 单次最大输出 token 数。 |
+| `messages` | array | 是 | 消息数组，`role` 为 `user` 或 `assistant`，`content` 支持纯文本或内容块数组。 |
+| `system` | string \| array | 否 | 系统提示词，支持传数组并在块上附加 `cache_control` 以启用 Prompt Caching。 |
+| `thinking` | object | 否 | 思考模式配置（适用于支持思考能力的 Claude 型号）。 |
+| `tools` / `tool_choice` | array / object | 否 | Anthropic 原生 Tool Use 定义与触发策略。 |
+| `temperature` / `top_p` / `top_k` | number / integer | 否 | 采样控制参数。 |
+| `stop_sequences` | string[] | 否 | 自定义停止词。 |
+| `stream` | boolean | 否 | `true` 时开启原生 SSE 流式响应。 |
+
+## 官方 SDK 示例
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    import os
+    from anthropic import Anthropic
+
+    client = Anthropic(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        base_url="https://api-direct.dimilinks.com/",
+    )
+
+    message = client.messages.create(
+        model="claude-sonnet-5-6",
+        max_tokens=1024,
+        messages=[{"role": "user", "content": "你好，请介绍一下你的编码强项。"}],
+    )
+    print(message.content[0].text)
+    ```
+  </Tab>
+  <Tab title="Node.js / TypeScript">
+    ```ts
+    import Anthropic from '@anthropic-ai/sdk'
+
+    const client = new Anthropic({
+      apiKey: process.env.DIMILINKS_API_KEY,
+      baseURL: 'https://api-direct.dimilinks.com/',
+    })
+
+    const message = await client.messages.create({
+      model: 'claude-sonnet-5-6',
+      max_tokens: 1024,
+      messages: [{ role: 'user', content: '你好，请介绍一下你的编码强项。' }],
+    })
+    console.log(message.content)
+    ```
+  </Tab>
+</Tabs>
+
+## Tool Use 示例
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/messages" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 1024,
+    "tools": [
+      {
+        "name": "get_weather",
+        "description": "查询指定城市当前天气",
+        "input_schema": {
+          "type": "object",
+          "properties": { "city": { "type": "string" } },
+          "required": ["city"]
+        }
+      }
+    ],
+    "messages": [
+      {"role": "user", "content": "帮我查东京现在的天气"}
+    ]
+  }'
+```
+
+当响应 `content[]` 中出现 `type: "tool_use"` 块时，执行工具并以 `role: "user"` 携带 `tool_result` 内容块继续下一轮对话即可。完整 Claude 系列 14 款在线型号见 [模型与定价总览](/models/overview)。

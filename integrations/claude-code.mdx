@@ -1,0 +1,63 @@
+---
+title: "Claude Code 接入"
+description: "在 Anthropic 官方 Claude Code CLI 中接入 DimiLinks，使用 Claude Sonnet 5.6 / Opus 5.6 编程与推理模型。"
+icon: "robot"
+---
+
+[Claude Code](https://docs.claude.com/en/docs/claude-code) 使用 Anthropic 原生 Messages 协议。在 DimiLinks 控制台准备一把属于 **`Claude Code  MAX`** 分组（注意 `Code` 与 `MAX` 之间是两个空格）的密钥即可快速接入。
+
+<Warning>
+  `ANTHROPIC_BASE_URL` 必须填写 **`https://api-direct.dimilinks.com/`**（不要带 `/v1`）。Claude Code 会自动在末尾追加 `/v1/messages`；如果填了 `/v1`，请求会错误拼成 `/v1/v1/messages` 并返回 `404`。
+</Warning>
+
+## 方式一：一键导入（推荐）
+
+你可以使用 **Magpie** 或 **CC Switch** 免手填配置：
+
+1. 进入 [控制台 · API 密钥](https://dimilinks.com/console/token)，创建一把分组为 `Claude Code  MAX` 的密钥。
+2. 展开密钥行，选择 **Add to Magpie** 或 **导入到 CC Switch**（工具选 `Claude`）。
+3. 工具会自动写入 `https://api-direct.dimilinks.com/` 与密钥；在 CC Switch 中启用该供应商后直接运行 `claude` 即可。
+
+详见 [客户端一键导入](/integrations/one-click-setup)。
+
+## 方式二：手动配置环境变量
+
+如果不使用切换工具，直接在终端导出两个环境变量即可：
+
+<Tabs>
+  <Tab title="macOS / Linux (Bash / Zsh)">
+    ```bash
+    export ANTHROPIC_BASE_URL="https://api-direct.dimilinks.com/"
+    export ANTHROPIC_AUTH_TOKEN="sk-..."
+    claude
+    ```
+  </Tab>
+  <Tab title="Windows (PowerShell)">
+    ```powershell
+    $env:ANTHROPIC_BASE_URL = "https://api-direct.dimilinks.com/"
+    $env:ANTHROPIC_AUTH_TOKEN = "sk-..."
+    claude
+    ```
+  </Tab>
+</Tabs>
+
+将上述两行写入 `~/.zshrc`、`~/.bashrc` 或 PowerShell Profile 即可长期生效；如需按项目目录切换密钥，建议配合 `direnv` 或 `mise` 管理。
+
+## 推荐主力模型
+
+启动 Claude Code 后，可使用 `/model` 随时切换模型（均属于 `Claude Code  MAX` 分组）：
+
+| 场景 | 推荐模型 ID | 说明 |
+| --- | --- | --- |
+| 日常编码与重构（主力推荐） | `claude-sonnet-5-6` | 速度、质量与成本最均衡 |
+| 复杂架构设计与深度推理 | `claude-opus-5-6` | 旗舰推理与超长上下文能力 |
+| 快速补全与轻量批量任务 | `claude-haiku-5-5` | 极速响应，100K 内低成本阶梯计费 |
+
+完整 Claude 系列模型清单见 [模型与定价总览](/models/overview)。
+
+## 常见问题
+
+- **`404 Not Found`**：检查 `ANTHROPIC_BASE_URL` 是否多写了 `/v1`。
+- **`401 Invalid token`**：确认 `ANTHROPIC_AUTH_TOKEN` 已导出且未被终端引号截断。
+- **`403 model_not_allowed`**：当前密钥未绑定 `Claude Code  MAX` 分组，或密钥的模型白名单未包含目标型号。
+- **最小化连通性排查**：直接运行 [Anthropic Messages](/api-reference/messages/create) 中的 `curl` 示例；若 `curl` 正常而 Claude Code 超时，请排查本机代理或网络策略。

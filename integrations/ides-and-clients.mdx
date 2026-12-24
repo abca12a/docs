@@ -1,0 +1,119 @@
+---
+title: "VS Code、Cursor 与主流客户端"
+description: "在 Cursor、VS Code（Cline / Roo Cline / Continue）、Zed、Antigravity、Cherry Studio 与 Open WebUI 中接入 DimiLinks。"
+icon: "code"
+---
+
+绝大多数支持自定义供应商的 IDE 插件和桌面客户端都可以直接接入 DimiLinks。开始前请先核对下表中的协议地址，并确认所用密钥的分组覆盖目标模型。
+
+## 协议地址速查
+
+| 协议类型 | Base URL | 适用模型 |
+| --- | --- | --- |
+| OpenAI 兼容 | `https://api-direct.dimilinks.com/v1` | GPT-6.3/6.2、Claude 5.6、Gemini 4、DeepSeek / GLM / Kimi / Qwen / MiniMax |
+| Anthropic 原生 | `https://api-direct.dimilinks.com/` | Claude 全系列（需 `Claude Code  MAX` 分组） |
+| Gemini 原生 | `https://api-direct.dimilinks.com/` | Gemini 4 / 3.8 Flash（需 `Gemini` 分组） |
+
+## Cursor
+
+打开 **Cursor → Settings → Models**：
+
+1. 开启 **Override OpenAI Base URL**，填入：`https://api-direct.dimilinks.com/v1`
+2. 在 **OpenAI API Key** 中填入你的 DimiLinks 密钥。
+3. 在自定义模型列表中添加现网模型 ID，例如 `gpt-6.3-astra`、`claude-sonnet-5-6`、`gemini-4-neon`、`deepseek-v4-pro`。
+
+<Note>
+  Cursor 自定义入口只允许同时绑定一把 OpenAI 兼容密钥。如果需要调用不同分组的模型，请为密钥配置对应分组或按项目切换密钥。
+</Note>
+
+## VS Code · Cline / Roo Cline
+
+在扩展设置中新建 Provider：
+
+- **使用 OpenAI 兼容协议**：
+  - API Provider：`OpenAI Compatible`
+  - Base URL：`https://api-direct.dimilinks.com/v1`
+  - API Key：DimiLinks API Key
+  - Model ID：`gpt-6.3-astra`、`deepseek-v4-pro`、`qwen4-max` 等
+- **使用 Anthropic 原生协议**（推荐给 Claude 模型，保留完整 Prompt Caching 与思考能力）：
+  - API Provider：`Anthropic`
+  - Use custom base URL：`https://api-direct.dimilinks.com/`
+  - API Key：绑定 `Claude Code  MAX` 分组的密钥
+  - Model：`claude-sonnet-5-6` 或 `claude-opus-5-6`
+
+## VS Code · Continue
+
+编辑 `~/.continue/config.yaml`（或旧版 `config.json`），配置 OpenAI 兼容或 Anthropic 原生供应商：
+
+```json
+{
+  "models": [
+    {
+      "title": "DimiLinks GPT-6.3 Astra",
+      "provider": "openai",
+      "model": "gpt-6.3-astra",
+      "apiBase": "https://api-direct.dimilinks.com/v1",
+      "apiKey": "sk-..."
+    },
+    {
+      "title": "DimiLinks Claude Sonnet 5.6",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-6",
+      "apiBase": "https://api-direct.dimilinks.com/",
+      "apiKey": "sk-..."
+    }
+  ]
+}
+```
+
+## Zed
+
+在 `~/.config/zed/settings.json` 中配置 `language_models.openai`：
+
+```json
+{
+  "language_models": {
+    "openai": {
+      "api_url": "https://api-direct.dimilinks.com/v1",
+      "available_models": [
+        { "name": "gpt-6.3-astra", "max_tokens": 200000 },
+        { "name": "claude-sonnet-5-6", "max_tokens": 200000 },
+        { "name": "gemini-4-neon", "max_tokens": 200000 }
+      ]
+    }
+  }
+}
+```
+
+在 Zed 的设置面板中粘贴 DimiLinks API Key（或通过 `OPENAI_API_KEY` 环境变量注入）。
+
+## Antigravity
+
+如果在 Antigravity 或其他支持自定义供应商网关的 Agent IDE 中接入外部模型：
+
+- **经由 Magpie（推荐）**：从 DimiLinks 控制台将密钥一键导入 [Magpie](/integrations/one-click-setup)，由 Magpie 统一暴露本地多协议网关，避免在多个工具中重复填写密钥。
+- **直接配置自定义供应商**：按协议族填写上表中的 OpenAI 兼容（`https://api-direct.dimilinks.com/v1`）、Anthropic 原生（`https://api-direct.dimilinks.com/`）或 Gemini 原生地址，并填入对应分组密钥。
+
+## Cherry Studio
+
+推荐使用 [控制台一键导入](/integrations/one-click-setup)，或手动添加供应商：
+
+| 供应商类型 | Base URL | 说明 |
+| --- | --- | --- |
+| OpenAI | `https://api-direct.dimilinks.com/v1` | 适用于 GPT 与国产模型 |
+| Anthropic | `https://api-direct.dimilinks.com/v1` | Cherry Studio 内部会按 Anthropic 类型自动拼接路径 |
+| Gemini | `https://api-direct.dimilinks.com/` | 适用于 `Gemini` 分组模型 |
+
+## Open WebUI / LobeChat / NextChat
+
+在管理后台新增 **OpenAI Compatible** 渠道：
+
+- **API Base URL**：`https://api-direct.dimilinks.com/v1`
+- **API Key**：DimiLinks API Key
+- **模型列表**：建议直接点击客户端的「拉取模型（`/v1/models`）」自动同步当前密钥可用型号。
+
+## 排查要点
+
+- **OpenAI 兼容工具报 `404`**：检查 Base URL 末尾是否漏写了 `/v1`。
+- **Anthropic 原生工具报 `404`**：检查 Base URL 末尾是否多写了 `/v1`（导致请求变成 `/v1/v1/messages`）。
+- **想同时使用多分组模型**：由于每把密钥按分组计费与授权，在支持多供应商的客户端（如 Magpie、Cherry Studio、Cline、Continue）中建议为不同分组分别建一个供应商条目。

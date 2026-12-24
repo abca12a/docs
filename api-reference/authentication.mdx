@@ -1,87 +1,128 @@
 ---
-title: "Authentication"
-description: "用 Bearer Token 调用 DimiLinks 全部 API。"
+title: "鉴权与安全（Authentication）"
+description: "了解 DimiLinks 支持的 Bearer、x-api-key、x-goog-api-key 鉴权方式、令牌权限策略与官方 SDK 接法。"
 icon: "key"
 ---
 
-DimiLinks 所有需要 Bearer 鉴权的模型接口统一使用请求地址 `https://api-direct.dimilinks.com/v1`，并共用同一把密钥。OpenAI 兼容 SDK 直接使用该 base URL；Anthropic 官方 SDK 需要填写 `https://api-direct.dimilinks.com/`，由 SDK 自动追加 `/v1/messages`。
+DimiLinks 所有受保护的模型接口共用控制台签发的 API 密钥（形如 `sk-...`），按协议习惯支持多种请求头传递方式。
 
-请求头：
+## 支持的鉴权方式
 
-```http
-Authorization: Bearer <DIMILINKS_API_KEY>
-Content-Type: application/json
-```
+| 适用范围 | 推荐传递方式 | 兼容写法 |
+| --- | --- | --- |
+| 全部 `/v1/*` 接口 | `Authorization: Bearer <DIMILINKS_API_KEY>` | — |
+| Anthropic `/v1/messages` 与 `/v1/models` | `Authorization: Bearer <DIMILINKS_API_KEY>` | `x-api-key: <DIMILINKS_API_KEY>`（配合 `anthropic-version: 2023-06-01`） |
+| Gemini `/v1beta/models/*` 与 `/v1/models` | `x-goog-api-key: <DIMILINKS_API_KEY>` | `Authorization: Bearer <DIMILINKS_API_KEY>` 或 `?key=<DIMILINKS_API_KEY>` |
 
-## 示例
+<Warning>
+  生产环境优先使用请求头（`Authorization`、`x-api-key`、`x-goog-api-key`），尽量避免将 API Key 拼在 URL 查询参数 `?key=` 中，防止密钥被反向代理、CDN 或浏览历史明文记录。
+</Warning>
+
+## 最小验证命令
 
 ```bash
-# OpenAI 兼容入口
+# 1. OpenAI 兼容鉴权验证
 curl "https://api-direct.dimilinks.com/v1/models" \
   -H "Authorization: Bearer $DIMILINKS_API_KEY"
 
-# Anthropic 原生入口
+# 2. Anthropic 原生鉴权验证（需 Claude Code  MAX 分组密钥）
 curl "https://api-direct.dimilinks.com/v1/messages" \
-  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -H "x-api-key: $DIMILINKS_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-sonnet-5",
+    "model": "claude-sonnet-5-6",
     "max_tokens": 64,
     "messages": [{"role": "user", "content": "ping"}]
   }'
+
+# 3. Gemini 原生鉴权验证（需 Gemini 分组密钥）
+curl "https://api-direct.dimilinks.com/v1beta/models/gemini-4-neon:generateContent" \
+  -H "x-goog-api-key: $DIMILINKS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{"role": "user", "parts": [{"text": "ping"}]}]
+  }'
 ```
 
-## 安全建议
+## 主流官方 SDK 配置
 
-- 密钥保存在服务端的环境变量、Secrets Manager 或 KMS，不要写进前端源码或客户端安装包。
-- 让终端用户发起请求时，由你的服务端转发，不要把密钥透出给浏览器。
-- 仓库 `.env` 文件加入 `.gitignore`；别把密钥贴进截图或日志。
-- 发现泄露后，立即在控制台禁用旧密钥并新建一把。
+<Tabs>
+  <Tab title="OpenAI SDK (Python)">
+    ```python
+    import os
+    from openai import OpenAI
 
-## 用官方 SDK 直连
+    client = OpenAI(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        base_url="https://api-direct.dimilinks.com/v1",
+    )
 
-DimiLinks 与 OpenAI、Anthropic 官方 SDK 协议兼容，把 base URL 指过来即可。
+    resp = client.chat.completions.create(
+        model="gpt-6.3-astra",
+        messages=[{"role": "user", "content": "你好"}],
+    )
+    print(resp.choices[0].message.content)
+    ```
+  </Tab>
+  <Tab title="Anthropic SDK (Python)">
+    ```python
+    import os
+    from anthropic import Anthropic
 
-OpenAI Python SDK：
+    client = Anthropic(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        base_url="https://api-direct.dimilinks.com/",
+    )
 
-```python
-from openai import OpenAI
+    msg = client.messages.create(
+        model="claude-sonnet-5-6",
+        max_tokens=1024,
+        messages=[{"role": "user", "content": "你好"}],
+    )
+    print(msg.content[0].text)
+    ```
+  </Tab>
+  <Tab title="Google GenAI SDK (Python)">
+    ```python
+    import os
+    from google import genai
+    from google.genai import types
 
-client = OpenAI(
-    api_key="sk-...",
-    base_url="https://api-direct.dimilinks.com/v1",
-)
+    client = genai.Client(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        http_options=types.HttpOptions(base_url="https://api-direct.dimilinks.com"),
+    )
 
-response = client.chat.completions.create(
-    model="gpt-5.5",
-    messages=[{"role": "user", "content": "你好"}],
-)
-```
-
-Anthropic Python SDK：
-
-```python
-from anthropic import Anthropic
-
-client = Anthropic(
-    api_key="sk-...",
-    base_url="https://api-direct.dimilinks.com/",
-)
-
-response = client.messages.create(
-    model="claude-sonnet-5",
-    max_tokens=1024,
-    messages=[{"role": "user", "content": "你好"}],
-)
-```
+    resp = client.models.generate_content(
+        model="gemini-4-neon",
+        contents="你好",
+    )
+    print(resp.text)
+    ```
+  </Tab>
+</Tabs>
 
 <Note>
-  Anthropic SDK 的 `base_url` 要填写 `https://api-direct.dimilinks.com/`；SDK 内部会自动拼接 `/v1/messages`。如果填写带 `/v1` 的地址，请求会重复成 `/v1/v1/messages`。
+  Anthropic 官方 SDK 的 `base_url` 务必填写 `https://api-direct.dimilinks.com/`（不带 `/v1`），避免 SDK 自动拼接 `/v1/messages` 后形成错误的 `/v1/v1/messages`。
 </Note>
 
-## 图片 / 视频结果链接
+## 令牌级权限与限额控制
 
-- 图片签名链接形如 `/p/img/...`，使用 URL 自带的过期时间和签名参数访问，**不**需要再附带 Bearer。
-- 视频结果链接形如 `/v1/videos/{task_id}/content`，**需要**用 Bearer 访问；可以代理回你的服务端再下发。
-- 如果链接已过期，请重新查询任务。
+除基本鉴权外，每把令牌均可在 [控制台 · API 密钥](https://dimilinks.com/console/token) 独立配置以下策略（详见 [控制台与密钥管理](/guides/console-and-keys)）：
+
+- **分组授权与模型白名单**：限定密钥只访问特定分组与模型集合。
+- **日 / 周 / 月周期额度**：自动按周期清零，与总额度叠加生效。
+- **来源 IP 白名单（`allow_ips`）**：限制仅允许指定出口 IP 调用。
+- **余额查询权限（`allow_user_quota_query`）**：决定是否允许持该密钥查询所属账户额度。
+
+## 媒体结果链接的鉴权区别
+
+- **图片签名直链**（`https://lmage2.dimilinks.com/p/img/...`）：URL 自带 `exp` 与 `sig` 签名参数，有效期约 24 小时，**无需**携带 Bearer 头即可访问。
+- **视频成片下载**（`GET /v1/videos/{task_id}/content`）：**必须**携带 `Authorization: Bearer <DIMILINKS_API_KEY>`，建议由你的服务端下载或中转后再交付给终端用户。
+
+## 安全最佳实践
+
+- 密钥只保存在服务端环境变量、Secrets Manager 或 KMS 中，绝不打包进前端静态资源或客户端安装包。
+- 将 `.env` 加入 `.gitignore`，避免提交到代码仓库或贴入日志、工单截图。
+- 一旦怀疑泄露，立即在控制台禁用或删除旧令牌并签发新令牌。

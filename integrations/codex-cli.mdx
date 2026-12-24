@@ -1,0 +1,69 @@
+---
+title: "Codex CLI 接入"
+description: "通过 Magpie 将 OpenAI Codex CLI 接入 DimiLinks 的 GPT-6.3 / GPT-6.2 系列模型。"
+icon: "terminal"
+---
+
+[Codex CLI](https://github.com/openai/codex) 默认通过 OpenAI Responses 协议发起调用。为了保证工具调用、流式输出与长上下文编码的稳定性，**DimiLinks 控制台统一推荐通过 [Magpie](https://usemagpie.ai/) 接入 Codex CLI**，由 Magpie 将 Codex 请求转换为 DimiLinks 已全量验证的 Chat Completions 链路。
+
+<Note>
+  **协议状态说明**：DimiLinks 网关层保留了 `/v1/responses` 路由，但直连 Responses 协议仍在全模型实测验证中，暂不作为控制台默认直连方案。因此控制台对 GPT 密钥不展示 CC Switch 按钮，而是直接提供 Magpie 接入引导。
+</Note>
+
+## 推荐方案：通过 Magpie 接入 Codex CLI
+
+<Steps>
+  <Step title="准备 GPT 分组 API 密钥">
+    前往 [控制台 · API 密钥](https://dimilinks.com/console/token) 创建一把密钥，分组推荐选择：
+    - `Open ai 特价 pro 不降智`（**主力推荐**，0.3× 倍率，支持全系 GPT-6.3 / 6.2）
+    - `Open ai 特价`（经济档，0.1× 倍率，日常高性价比）
+    - `Open ai  UltraFast`（极速档，0.45× 倍率，注意 `ai` 与 `UltraFast` 之间为**两个空格**）
+  </Step>
+
+  <Step title="一键导入到 Magpie">
+    在控制台展开该密钥行，点击接入引导中的 **Add to Magpie**（链接通过 URL `#` fragment 安全传递配置，不会向远程服务器发送密钥）。
+
+    如果你想在 Magpie 中手动填写，使用以下参数：
+    - **Chat Completions Base URL**：`https://api-direct.dimilinks.com/v1`
+    - **API Key**：你的 DimiLinks 密钥
+  </Step>
+
+  <Step title="在 Magpie 中绑定 Codex CLI">
+    在 Magpie 内选择刚导入的 DimiLinks 供应商，将 Codex CLI 的默认链路指向 Magpie 本地网关（Chat 转换模式），并选择目标 GPT 模型（推荐 `gpt-6.3-astra` 或 `gpt-6.2-sol`）。
+  </Step>
+
+  <Step title="启动并验证">
+    在终端直接运行：
+
+    ```bash
+    codex
+    ```
+
+    发送一句简单指令（例如「检查当前目录的 README 并总结」），确认流式输出和工具执行正常。
+  </Step>
+</Steps>
+
+## 推荐模型
+
+| 场景 | 推荐模型 ID | 适用分组 |
+| --- | --- | --- |
+| 复杂编码与架构重构（主力推荐） | `gpt-6.3-astra` | `Open ai 特价 pro 不降智` / `Open ai 特价` / `Open ai  UltraFast` |
+| 日常编码与快速迭代 | `gpt-6.2-sol` | `Open ai 特价 pro 不降智` / `Open ai 特价` / `Open ai  UltraFast` |
+| 备选旗舰 | `gpt-6.2-astra` | `Open ai 特价 pro 不降智` / `Open ai 特价` / `Open ai  UltraFast` |
+
+> 上下文达到 272K token 及以上时会触发长上下文阶梯计费，完整模型与阶梯规则见 [模型与定价总览](/models/overview)。
+
+## 若使用支持 Chat Completions 的其他客户端
+
+如果你的工具直接支持标准 OpenAI Chat Completions 协议（如 OpenAI SDK、Cursor、Cline、Continue、Cherry Studio 等），无需经由 Magpie，可直接填写：
+
+- **Base URL**：`https://api-direct.dimilinks.com/v1`
+- **API Key**：你的 DimiLinks 密钥
+
+详见 [VS Code、Cursor 与主流客户端](/integrations/ides-and-clients)。
+
+## 常见问题
+
+- **为什么在控制台看不到 GPT 密钥的 CC Switch 导入按钮？**：控制台已针对 GPT 密钥收敛为 Magpie 引导，避免将 Codex 直接指向尚未全模型验完的直连 Responses 入口。
+- **调用报 `403 model_not_allowed`**：请确认密钥分组包含目标模型；例如 `Open ai  UltraFast` 当前仅开放 `gpt-6.3-astra`、`gpt-6.2-astra`、`gpt-6.2-sol` 三款。
+- **如何排查密钥本身是否正常**：直接用 [快速开始](/quickstart) 中的 `curl` 命令请求 `/v1/chat/completions`，确认密钥与分组无误后再检查本地客户端配置。

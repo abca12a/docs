@@ -1,56 +1,65 @@
 ---
-title: "Errors"
-description: "DimiLinks API 的错误响应格式和常见 HTTP 状态。"
+title: "错误处理（Errors）"
+description: "DimiLinks 各类协议的错误响应结构、常见 HTTP 状态码含义与生产级重试建议。"
 icon: "circle-exclamation"
 ---
 
-DimiLinks 的错误响应格式与上游协议保持一致：
+DimiLinks 按所调用的协议风格返回对应的标准错误结构，便于官方 SDK 直接解析和捕获异常。
 
-- 调用 `https://api-direct.dimilinks.com/v1/*`（OpenAI 兼容）的接口，错误使用 OpenAI 风格 `error` 包装。
-- 调用 `https://api-direct.dimilinks.com/v1/messages`（Anthropic 原生）的接口，错误使用 Anthropic 原生格式 `{"type":"error","error":{...}}`。
+## 错误响应格式
 
-OpenAI 风格（`/v1/*` 接口）：
+<Tabs>
+  <Tab title="OpenAI 兼容（/v1/*）">
+    ```json
+    {
+      "error": {
+        "message": "prompt 不能为空",
+        "type": "invalid_request_error",
+        "code": "invalid_request_error"
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Anthropic 原生（/v1/messages）">
+    ```json
+    {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "message": "messages 不能为空"
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Gemini 原生（/v1beta/*）">
+    ```json
+    {
+      "error": {
+        "code": 400,
+        "message": "contents is required",
+        "status": "INVALID_ARGUMENT"
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
 
-```json
-{
-  "error": {
-    "message": "prompt 不能为空",
-    "type": "invalid_request_error",
-    "code": "invalid_request_error"
-  }
-}
-```
+## 常见 HTTP 状态码
 
-Anthropic 风格（`/v1/messages` 接口）：
-
-```json
-{
-  "type": "error",
-  "error": {
-    "type": "invalid_request_error",
-    "message": "messages 不能为空"
-  }
-}
-```
-
-## 常见错误
-
-| HTTP | code | 含义 | 调用方建议 |
+| HTTP 状态码 | 典型 `code` / `type` | 常见原因 | 调用方处理建议 |
 | ---: | --- | --- | --- |
-| `400` | `invalid_request_error` / `invalid_reference_image` | 参数错误、prompt 为空、参考图异常 | 提示用户修改参数 |
-| `401` | `missing_api_key` / `invalid_api_key` | 密钥缺失或错误 | 检查密钥配置 |
-| `402` | `insufficient_balance` | 余额不足 | 提示充值或联系管理员 |
-| `403` | `model_not_allowed` | 当前密钥没有该模型权限，或可用分组与模型 `enable_groups` 无交集 | 检查模型白名单、参考 [Model groups & pricing](/api-reference/groups-and-pricing) 调整 `group` 或更换密钥 |
-| `404` | `not_found` | 任务不存在或不属于当前用户 | 停止轮询 |
-| `429` | `rate_limit_rpm` / `rate_limit_tpm` | 限流 | 退避后重试，降低并发 |
-| `500` | `internal_error` / `billing_error` | 服务内部异常 | 记录日志并稍后重试 |
-| `502` / `503` | `upstream_error` / `service_unavailable` | 上游渠道暂时不可用 | 可允许用户重试 |
+| `400` | `invalid_request_error` / `invalid_reference_image` | 参数缺失或越界；生图分辨率不受支持、未知分辨率（如 `0.5k`/`3k`）、`n` 或参考图张数超过模型硬上限 | 不重试；将 `error.message` 直接反馈给调用方修正参数 |
+| `401` | `missing_api_key` / `invalid_api_key` | 缺少鉴权头、密钥无效、已禁用或已过期 | 检查密钥配置与环境变量，不要静默重试 |
+| `402` | `insufficient_balance` | 账户余额不足或触达密钥总额度 / 日周月周期限额 | 提示充值或调整令牌周期额度 |
+| `403` | `model_not_allowed` | 密钥所属分组与模型 `enable_groups` 无交集、手传 `group` 漏写双空格、IP 不在白名单或模型未在白名单中 | 核对密钥分组与 [分组与计费规则](/api-reference/groups-and-pricing) |
+| `404` | `not_found` | 任务 ID 不存在或不属于当前账户；调用了未实现路由（如 `:countTokens` 或拼错成 `/v1/v1/messages`） | 立即停止轮询，检查请求 URL 或任务 ID |
+| `429` | `rate_limit_rpm` / `rate_limit_tpm` | 请求频率或吞吐量触发限流 | 指数退避（Exponential Backoff）后重试并降低并发 |
+| `500` | `internal_error` / `billing_error` | 服务内部处理异常 | 记录请求时间与模型 ID，稍后按幂等性决定是否重试 |
+| `502` / `503` / `504` | `service_unavailable` / `timeout` | 模型服务暂时繁忙或网关超时 | 对对话和查询类接口指数退避重试；**视频提交切勿盲目重复提交** |
 
-## 处理建议
+## 生产级容错建议
 
-- `400` 把 `error.message` 直接展示给用户，便于调整输入。
-- `401` / `403` 提示检查密钥或模型权限，不要静默重试。
-- `429` 建议指数退避，并降低并发；不要立即高频重试。
-- `5xx` / `502` / `503` 可允许用户重试，但要记录日志便于排查上游。
-- 任务接口返回 `404` 时立即停止轮询，避免浪费请求。
-- 同一段业务代码如果同时调用两种协议，建议在 HTTP 客户端里统一抽象「读 `error.message` 或 `error.error.message`」，避免每个调用方各写一遍兼容逻辑。
+- **统一错误提取函数**：若服务同时接入多种协议，建议统一按 `body?.error?.message ?? body?.message` 提取可读错误文案。
+- **区分可重试与不可重试错误**：`400`、`401`、`402`、`403`、`404` 均不应自动重试；`429` 与 `502`/`503` 可配合抖动退避（Jittered Backoff）有限重试。
+- **流式中断处理**：SSE 流式请求若在中途断开连接且未收到正常结束标记（如 `data: [DONE]` 或 `message_stop`），应视为不完整响应并由业务层决定是否重新发起。
+- **异步任务防重复扣费**：`POST /v1/videos` 非幂等接口，超时后先排查 [控制台 · 用量日志](https://dimilinks.com/console/logs) 再决定是否重提。

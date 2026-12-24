@@ -1,46 +1,61 @@
 ---
-title: "Retrieve video task"
-description: "查询统一视频任务状态并下载成片。"
-openapi: "GET /videos/{task_id}"
+title: "视频任务查询与成片下载（Tasks）"
+description: "通过 GET /v1/videos/{task_id} 轮询视频任务状态，并在完成后调用 GET /v1/videos/{task_id}/content 鉴权下载 MP4 成片。"
+openapi: "GET /v1/videos/{task_id}"
 icon: "clock"
 ---
 
-视频任务是异步的。创建成功后每 10–15 秒轮询一次任务状态，只有 `completed` 之后才能下载成片。
+所有通过 `POST /v1/videos` 提交的视频任务均为异步执行。提交成功后建议每 **10–15 秒** 轮询一次任务状态，仅在 `status` 为 `completed` 时下载成片。
 
-## 查询任务
+## 1. 查询任务状态
 
-```http
-GET https://api-direct.dimilinks.com/v1/videos/{task_id}
-Authorization: Bearer <DIMILINKS_API_KEY>
+```bash
+curl "https://api-direct.dimilinks.com/v1/videos/${TASK_ID}" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY"
 ```
 
-查询响应：
+进行中响应示例：
 
 ```json
 {
   "id": "task_xxx",
   "task_id": "task_xxx",
   "object": "video",
-  "model": "minimax-h3",
+  "model": "seedance-2.5-720p-sec",
   "status": "in_progress",
-  "progress": 45
+  "progress": 60
 }
 ```
 
-## 任务状态
+完成响应示例：
 
-| 状态 | 含义 | 客户端操作 |
+```json
+{
+  "id": "task_xxx",
+  "task_id": "task_xxx",
+  "object": "video",
+  "model": "wan-3.0-720p",
+  "status": "completed",
+  "progress": 100
+}
+```
+
+## 状态流转
+
+| 状态值 | 含义 | 客户端建议 |
 | --- | --- | --- |
-| `queued` | 已受理，等待处理 | 继续轮询 |
-| `in_progress` | 正在生成 | 继续轮询 |
-| `completed` | 生成完成 | 下载视频 |
-| `failed` | 生成失败 | 读取 `error`，停止轮询 |
+| `queued` | 任务已排队等待调度 | 继续轮询 |
+| `in_progress` | 正在渲染生成 | 继续轮询，可结合 `progress` 展示进度 |
+| `completed` | 生成成功 | 调用下方下载接口拉取成片 |
+| `failed` | 生成失败 | 读取 `error.message` 停止轮询并提示原因 |
 
-查询返回 HTTP 200 不等于任务成功，必须检查响应体中的 `status`。
+<Note>
+  轮询接口返回 HTTP `200` 只代表查询请求本身成功，不代表视频已生成完毕，务必判断响应体中的 `status` 字段。
+</Note>
 
-## 下载视频
+## 2. 下载视频成片
 
-只有任务状态为 `completed` 时调用下载接口，由平台代理结果地址：
+任务状态变为 `completed` 后，调用 `/v1/videos/{task_id}/content` 下载 MP4 文件（**必须携带 `Authorization: Bearer`**）：
 
 ```bash
 curl "https://api-direct.dimilinks.com/v1/videos/${TASK_ID}/content" \
@@ -48,8 +63,12 @@ curl "https://api-direct.dimilinks.com/v1/videos/${TASK_ID}/content" \
   --output result.mp4
 ```
 
-## 注意事项
+<Warning>
+  视频下载接口需要 Bearer 密钥鉴权，切勿在前端页面直接暴露含密钥的下载请求。请由你的服务端下载并转存到自己的对象存储或 CDN 后再提供给终端用户播放。
+</Warning>
 
-- `POST /v1/videos` 不是幂等接口。客户端超时后不要立即重复提交，避免创建多个任务并重复计费。
-- 失败时 `error` 可能是字符串或对象，优先展示 `error.message` 或 `message`。
-- 常见错误码与重试建议见 [Errors](/api-reference/errors)。
+## 最佳实践
+
+- **合理轮询间隔与超时**：视频生成通常需要 1–5 分钟，建议轮询间隔 10–15 秒，总超时至少设置 10 分钟。
+- **失败日志解析**：当 `status === "failed"` 时，`error` 字段可能为对象或字符串，建议按 `resp.error?.message ?? resp.error ?? "任务失败"` 安全提取文案。
+- **避免重复提交**：若首次提交接口超时，请先核查 [控制台 · 用量日志](https://dimilinks.com/console/logs) 确认任务是否已创建，切勿盲目自动重试。

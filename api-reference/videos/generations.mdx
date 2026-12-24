@@ -1,0 +1,135 @@
+---
+title: "视频生成（Unified Videos API）"
+description: "通过统一视频接口 POST /v1/videos 调用 Seedance 特价（7 款）与 Wan 特价（6 款，含 Wan 3.0 / HappyWan）异步生成视频。"
+openapi: "POST /v1/videos"
+icon: "film"
+---
+
+DimiLinks 现行全部 **13 款** 在线视频模型均通过统一异步接口 `POST /v1/videos` 调用，分布在 **`Seedance 特价`**（7 款）与 **`Wan 特价`**（6 款）两个分组。提交后立即返回 `task_id`，随后通过 [视频任务查询与下载](/api-reference/videos/tasks) 轮询进度并下载 MP4 成片。
+
+## 请求地址
+
+```http
+POST https://api-direct.dimilinks.com/v1/videos
+Content-Type: application/json
+Authorization: Bearer <DIMILINKS_API_KEY>
+```
+
+<Warning>
+  **`POST /v1/videos` 不是幂等接口**。请将提交请求的 HTTP 超时设在 30 秒以上；如果客户端超时但服务端已受理，盲目重发会创建多个视频任务并重复扣费。
+</Warning>
+
+## 快速示例
+
+<Tabs>
+  <Tab title="Seedance 2.5 按秒（720p）">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/videos" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "seedance-2.5-720p-sec",
+        "prompt": "电影感雨夜东京街头，镜头缓慢推进，霓虹灯在湿润地面形成倒影",
+        "seconds": 8,
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+        "generate_audio": true
+      }'
+    ```
+  </Tab>
+  <Tab title="Wan 3.0 按秒（1080p + 参考视频）">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/videos" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "wan-3.0-1080p",
+        "prompt": "参考 @图1 的人物造型与 @视频1 的运镜节奏，生成一段阳光海岸奔跑镜头",
+        "seconds": 10,
+        "resolution": "1080p",
+        "aspect_ratio": "16:9",
+        "generate_audio": true,
+        "references": [
+          { "type": "image", "role": "reference", "source": "https://cdn.example.com/character.png" },
+          { "type": "video", "role": "reference", "source": "https://cdn.example.com/camera-motion.mp4" }
+        ]
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+成功提交响应：
+
+```json
+{
+  "id": "task_xxx",
+  "task_id": "task_xxx",
+  "object": "video",
+  "model": "seedance-2.5-720p-sec",
+  "status": "queued",
+  "progress": 0
+}
+```
+
+## 两大分组与 13 款在线视频模型
+
+### 1. `Seedance 特价` 分组（7 款 · 按秒与按次）
+
+| 模型 ID | 计费方式 | 单价 | 时长范围 | 分辨率 | 参考素材与约束说明 |
+| --- | --- | ---: | --- | --- | --- |
+| `seedance-2.0-fast-720p-sec` | 按秒 | **¥0.25/秒** | 4–15 秒 | 720p | 最多 9 图 / 3 视频 / 3 音频 |
+| `seedance-2.5-flash-720p-sec` | 按秒 | **¥0.35/秒** | 4–30 秒 | 720p | 最多 10 图 / 5 视频 / 5 音频 |
+| `seedance-2.5-480p-sec` | 按秒 | **¥0.40/秒** | 4–30 秒 | 480p | 最多 30 图 / 10 视频 / 10 音频 |
+| `seedance-2.5-720p-sec` | 按秒 | **¥0.65/秒** | 4–30 秒 | 720p | 最多 30 图 / 10 视频 / 10 音频 |
+| `seedance-2.0-fast-720p` | 按次 | **¥3.90/次** | 5 / 10 / 15 秒 | 720p | 按次一口价特价 |
+| `seedance-2.0-720p-9x16` | 按次 | **¥6.00/次** | 5 / 10 / 15 秒 | 720p | **仅支持 9:16 竖屏**；9 图 / 0 视频 / 3 音频（不支持参考视频） |
+| `seedance-2.5-720p-call` | 按次 | **¥8.50/次** | 5 / 10 / 15 / 30 秒 | 720p | 30 图 / 0 视频 / 10 音频（不支持参考视频；对真人脸审核较严） |
+
+### 2. `Wan 特价` 分组（6 款 · 全系按秒且参考视频不额外收费）
+
+<Tip>
+  `Wan 特价` 分组下的全部 6 款模型（Wan 3.0 与 HappyWan）携带参考视频均**不额外收费**，且支持 480p / 720p / 1080p 全清晰度与 `21:9` 宽银幕画幅。
+</Tip>
+
+| 模型 ID | 计费方式 | 单价 | 时长范围 | 分辨率 | 参考素材上限 |
+| --- | --- | ---: | --- | --- | --- |
+| `wan-3.0-480p` | 按秒 | **¥0.23/秒** | 2–30 秒 | 480p | 10 图 / 5 视频 / 5 音频（参考视频免费） |
+| `wan-3.0-720p` | 按秒 | **¥0.36/秒** | 2–30 秒 | 720p | 10 图 / 5 视频 / 5 音频（参考视频免费） |
+| `wan-3.0-1080p` | 按秒 | **¥0.72/秒** | 2–30 秒 | 1080p | 10 图 / 5 视频 / 5 音频（参考视频免费） |
+| `happywan-480p` | 按秒 | **¥0.36/秒** | 4–45 秒 | 480p | **50 图 / 10 视频 / 10 音频**（支持 21:9，参考视频免费） |
+| `happywan-720p` | 按秒 | **¥0.36/秒** | 4–45 秒 | 720p | **50 图 / 10 视频 / 10 音频**（支持 21:9，参考视频免费） |
+| `happywan-1080p` | 按秒 | **¥0.65/秒** | 4–45 秒 | 1080p | **50 图 / 10 视频 / 10 音频**（支持 21:9，参考视频免费） |
+
+## 请求参数详解
+
+| 参数 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `model` | string | 是 | 上表中的精确视频模型 ID（注意模型名已包含分辨率与计费后缀，例如 `seedance-2.5-720p-sec` 或 `wan-3.0-720p`）。 |
+| `prompt` | string | 是 | 视频画面与镜头运动描述；引用素材时使用 `@图N`、`@视频N`、`@音频N` 占位符（编号从 1 开始）。 |
+| `seconds` | integer | 否 | 生成时长（秒），需落在目标模型允许范围内（默认 5 秒）。按秒模型费用 = 单价 × `seconds`。 |
+| `resolution` | string | 否 | 分辨率（`480p` / `720p` / `1080p`），应与所选模型规格一致。 |
+| `aspect_ratio` / `ratio` | string | 否 | 画面比例，支持 `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9`（默认 `16:9`；`seedance-2.0-720p-9x16` 仅支持 `9:16`）。 |
+| `generate_audio` | boolean | 否 | 是否同步生成视频音频（默认 `true`）。 |
+| `references` | array | 否 | 多模态参考素材数组（见下节）。 |
+
+## 参考素材（`references`）
+
+`references` 数组中的每条素材需提供服务端可直接访问的公网 HTTPS URL：
+
+```json
+{
+  "references": [
+    { "type": "image", "role": "reference", "source": "https://cdn.example.com/character.png" },
+    { "type": "video", "role": "reference", "source": "https://cdn.example.com/motion.mp4" },
+    { "type": "audio", "role": "reference", "source": "https://cdn.example.com/dialogue.mp3" }
+  ]
+}
+```
+
+- `type`：`image`、`video` 或 `audio`。
+- `role`：`reference`（通用参考）、`first_frame`（首帧，仅图片）或 `last_frame`（尾帧，仅图片）。视频和音频仅支持 `reference`。
+- 传入的参考素材建议在 `prompt` 中通过 `@图1` / `@视频1` / `@音频1` 明确引用，且单文件不超过 100 MB。
+
+## 下一步
+
+保存响应中的 `task_id`，前往 [视频任务查询与下载](/api-reference/videos/tasks) 轮询至 `completed` 后下载成片。

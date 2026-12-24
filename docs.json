@@ -3,15 +3,34 @@
   "theme": "mint",
   "name": "DimiLinks API",
   "colors": {
-    "primary": "#10B981",
-    "light": "#34D399",
-    "dark": "#059669"
+    "primary": "#3159D8",
+    "light": "#5B82E8",
+    "dark": "#2646B8"
   },
   "favicon": "/favicon.svg",
   "logo": {
     "light": "/logo/light.svg",
     "dark": "/logo/dark.svg"
   },
+  "redirects": [
+    { "source": "/api-reference/model-guide", "destination": "/models/overview" },
+    { "source": "/api-reference/chat/anthropic-messages", "destination": "/api-reference/messages/create" },
+    { "source": "/api-reference/images/gpt-image-2/generation", "destination": "/api-reference/images/generations" },
+    { "source": "/api-reference/images/gpt-image-2/edits", "destination": "/api-reference/images/edits" },
+    { "source": "/api-reference/images/gpt-image-2/tasks", "destination": "/api-reference/images/tasks" },
+    { "source": "/api-reference/images/gpt-image-2/sizes", "destination": "/api-reference/images/generations" },
+    { "source": "/api-reference/images/nano-banana-pro/generation", "destination": "/api-reference/images/generations" },
+    { "source": "/api-reference/images/gpt-image-2.5/generation", "destination": "/api-reference/images/generations" },
+    { "source": "/api-reference/videos/groups", "destination": "/models/overview" },
+    { "source": "/api-reference/videos/minimax-h3/generation", "destination": "/api-reference/videos/generations" },
+    { "source": "/api-reference/videos/seedance/generation", "destination": "/api-reference/videos/generations" },
+    { "source": "/api-reference/videos/grok-imagine-video/generation", "destination": "/api-reference/videos/generations" },
+    { "source": "/api-reference/videos/grok-imagine-video/tasks", "destination": "/api-reference/videos/tasks" },
+    { "source": "/api-reference/integrations/ccswitch", "destination": "/integrations/one-click-setup" },
+    { "source": "/api-reference/integrations/claude-code", "destination": "/integrations/claude-code" },
+    { "source": "/api-reference/integrations/codex-cli", "destination": "/integrations/codex-cli" },
+    { "source": "/api-reference/integrations/vscode-and-ides", "destination": "/integrations/ides-and-clients" }
+  ],
   "navigation": {
     "languages": [
       {
@@ -19,7 +38,9 @@
         "navbar": {
           "links": [
             { "label": "主页", "href": "https://dimilinks.com" },
-            { "label": "价格", "href": "https://dimilinks.com/pricing" }
+            { "label": "模型定价", "href": "https://dimilinks.com/pricing" },
+            { "label": "在线创作", "href": "https://dimilinks.com/create" },
+            { "label": "服务状态", "href": "https://dimilinks.com/status" }
           ],
           "primary": { "type": "button", "label": "打开控制台", "href": "https://dimilinks.com/console" }
         },
@@ -28,13 +49,32 @@
             "tab": "指南",
             "groups": [
               {
-                "group": "开始使用",
+                "group": "快速上手",
                 "pages": ["index", "quickstart"]
+              },
+              {
+                "group": "平台与排错",
+                "pages": ["guides/console-and-keys", "guides/faq"]
               }
             ]
           },
           {
-            "tab": "API Reference",
+            "tab": "客户端接入",
+            "groups": [
+              {
+                "group": "工具与 IDE",
+                "pages": [
+                  "integrations/one-click-setup",
+                  "integrations/claude-code",
+                  "integrations/codex-cli",
+                  "integrations/gemini-cli",
+                  "integrations/ides-and-clients"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "API 参考",
             "groups": [
               {
                 "group": "基础",
@@ -42,55 +82,41 @@
                   "api-reference/introduction",
                   "api-reference/authentication",
                   "api-reference/models",
-                  "api-reference/model-guide",
                   "api-reference/groups-and-pricing",
                   "api-reference/errors"
                 ]
               },
               {
-                "group": "对话 / Chat",
-                "pages": ["api-reference/chat/completions", "api-reference/chat/anthropic-messages"]
-              },
-              {
-                "group": "图片 / gpt-image-2",
+                "group": "文本对话",
                 "pages": [
-                  "api-reference/images/gpt-image-2/generation",
-                  "api-reference/images/gpt-image-2/edits",
-                  "api-reference/images/gpt-image-2/tasks",
-                  "api-reference/images/gpt-image-2/sizes"
+                  "api-reference/chat/completions",
+                  "api-reference/messages/create",
+                  "api-reference/gemini/generate-content"
                 ]
               },
               {
-                "group": "图片 / 更多模型",
+                "group": "图像生成",
                 "pages": [
-                  "api-reference/images/nano-banana-pro/generation",
-                  "api-reference/images/gpt-image-2.5/generation"
+                  "api-reference/images/generations",
+                  "api-reference/images/edits",
+                  "api-reference/images/tasks"
                 ]
               },
               {
-                "group": "视频 / 统一视频 API",
+                "group": "视频生成",
                 "pages": [
-                  "api-reference/videos/groups",
-                  "api-reference/videos/minimax-h3/generation",
-                  "api-reference/videos/seedance/generation",
+                  "api-reference/videos/generations",
                   "api-reference/videos/tasks"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "tab": "模型与定价",
+            "groups": [
               {
-                "group": "视频 / grok-imagine-video",
-                "pages": [
-                  "api-reference/videos/grok-imagine-video/generation",
-                  "api-reference/videos/grok-imagine-video/tasks"
-                ]
-              },
-              {
-                "group": "IDE 与 CLI 接入",
-                "pages": [
-                  "api-reference/integrations/ccswitch",
-                  "api-reference/integrations/claude-code",
-                  "api-reference/integrations/codex-cli",
-                  "api-reference/integrations/vscode-and-ides"
-                ]
+                "group": "模型目录",
+                "pages": ["models/overview"]
               }
             ]
           }

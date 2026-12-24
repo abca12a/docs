@@ -1,110 +1,148 @@
 ---
 title: "快速开始"
-description: "5 分钟跑通一次 Claude 对话调用。"
+description: "30 秒完成鉴权并用 curl、Python 或 Node.js 发起首次 DimiLinks API 对话调用。"
 icon: "rocket"
 ---
 
-本页用一次 `chat/completions` 调用做最小演示。图片和视频使用不同端点，完成对话调用后请按页面末尾的链接继续接入。
+本页带你完成 API Key 创建、分组确认以及第一次对话请求（含流式输出）。所有请求都应从服务端或可信本机环境发起，切勿将密钥暴露在浏览器前端代码或公开发布的客户端包中。
 
-## 1. 准备 API Key
+<Steps>
+  <Step title="创建并确认 API Key 分组">
+    前往 [DimiLinks 控制台 · API 密钥](https://dimilinks.com/console/token) 新建一把密钥，并保存为本地环境变量：
 
-在控制台创建一把 Bearer 密钥，保存为环境变量。所有请求都从服务端发起，不要把密钥放进浏览器或客户端安装包。
+    ```bash
+    export DIMILINKS_API_KEY="sk-..."
+    ```
 
-```bash
-export DIMILINKS_API_KEY="sk-..."
-```
+    <Note>
+      **先看分组再选模型**：DimiLinks 的模型按分组开放。例如 `gpt-6.3-astra` 位于 `Open ai 特价 pro 不降智`（默认自动分组）/`Open ai 特价`/`Open ai  UltraFast`；`claude-sonnet-5-6` 位于 `Claude Code  MAX`；`gemini-4-neon` 位于 `Gemini`；国产模型位于 `国模 特价`。详见 [分组与计费规则](/api-reference/groups-and-pricing)。
+    </Note>
+  </Step>
 
-```http
-Authorization: Bearer <DIMILINKS_API_KEY>
-Content-Type: application/json
-```
+  <Step title="发起首次对话请求（OpenAI 兼容）">
+    使用 `https://api-direct.dimilinks.com/v1` 作为 Base URL，直接调用主流文本模型（下面以 `gpt-6.3-astra` 为例，也可按密钥分组切换为 `claude-sonnet-5-6`、`gemini-4-neon` 或 `deepseek-v4-pro`）：
 
-## 2. 调用 Claude 对话（OpenAI 兼容入口）
+    <Tabs>
+      <Tab title="curl">
+        ```bash
+        curl "https://api-direct.dimilinks.com/v1/chat/completions" \
+          -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{
+            "model": "gpt-6.3-astra",
+            "messages": [
+              {"role": "system", "content": "你是一位简洁的中文技术助手。"},
+              {"role": "user", "content": "用一句话解释什么是量子隧穿效应。"}
+            ]
+          }'
+        ```
+      </Tab>
+      <Tab title="Python">
+        ```python
+        import os
+        from openai import OpenAI
 
-```bash
-curl "https://api-direct.dimilinks.com/v1/chat/completions" \
-  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "claude-sonnet-5",
-    "messages": [
-      {"role": "system", "content": "你是一个简洁的中文助手。"},
-      {"role": "user", "content": "用一句话解释什么是冥王星。"}
-    ]
-  }'
-```
+        client = OpenAI(
+            api_key=os.environ["DIMILINKS_API_KEY"],
+            base_url="https://api-direct.dimilinks.com/v1",
+        )
 
-返回（节选）：
+        resp = client.chat.completions.create(
+            model="gpt-6.3-astra",
+            messages=[
+                {"role": "system", "content": "你是一位简洁的中文技术助手。"},
+                {"role": "user", "content": "用一句话解释什么是量子隧穿效应。"},
+            ],
+        )
 
-```json
-{
-  "id": "chatcmpl_xxx",
-  "object": "chat.completion",
-  "model": "claude-sonnet-5",
-  "choices": [
+        print(resp.choices[0].message.content)
+        ```
+      </Tab>
+      <Tab title="Node.js">
+        ```ts
+        import OpenAI from 'openai'
+
+        const client = new OpenAI({
+          apiKey: process.env.DIMILINKS_API_KEY,
+          baseURL: 'https://api-direct.dimilinks.com/v1',
+        })
+
+        const resp = await client.chat.completions.create({
+          model: 'gpt-6.3-astra',
+          messages: [
+            { role: 'system', content: '你是一位简洁的中文技术助手。' },
+            { role: 'user', content: '用一句话解释什么是量子隧穿效应。' },
+          ],
+        })
+
+        console.log(resp.choices[0].message.content)
+        ```
+      </Tab>
+    </Tabs>
+
+    成功响应（节选）：
+
+    ```json
     {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": "冥王星是太阳系外缘的一颗矮行星，曾被列为第九大行星。"
-      },
-      "finish_reason": "stop"
+      "id": "chatcmpl_xxx",
+      "object": "chat.completion",
+      "model": "gpt-6.3-astra",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "量子隧穿效应是指微观粒子即使能量低于势垒高度，仍有一定概率直接穿透势垒到达另一侧的现象。"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 34,
+        "completion_tokens": 38,
+        "total_tokens": 72
+      }
     }
-  ],
-  "usage": {
-    "prompt_tokens": 32,
-    "completion_tokens": 24,
-    "total_tokens": 56
-  }
-}
-```
+    ```
+  </Step>
 
-把 `model` 换成 `gpt-5.5`、`gpt-5.6-terra`、`qwen3.7-max` 等，就可以调用其他文本模型；密钥不变。
+  <Step title="开启流式输出（SSE）">
+    在请求体中加入 `"stream": true`，网关将以 `text/event-stream` 逐块返回内容，并以 `data: [DONE]` 结束：
 
-## 3. 用 Anthropic 原生协议（推荐 Claude SDK / Claude Code）
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/chat/completions" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -N \
+      -d '{
+        "model": "gpt-6.3-astra",
+        "stream": true,
+        "messages": [
+          {"role": "user", "content": "写一首关于星空的四行短诗"}
+        ]
+      }'
+    ```
+  </Step>
 
-完整请求仍然发送到统一地址下的 `/v1/messages`。如果你使用 Anthropic 官方 SDK 或 Claude Code，请把客户端的 `base_url` 配置为 `https://api-direct.dimilinks.com/`，由客户端自动追加 `/v1/messages`：
+  <Step title="按需切换原生协议">
+    如果你使用 Anthropic 或 Gemini 官方 SDK，请改用原生入口以获得完整原生特性（如 Prompt Caching、原生 Tool Use 或思考模式）：
 
-```bash
-curl "https://api-direct.dimilinks.com/v1/messages" \
-  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
-  -H "anthropic-version: 2023-06-01" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "claude-sonnet-5",
-    "max_tokens": 256,
-    "messages": [
-      {"role": "user", "content": "你好"}
-    ]
-  }'
-```
+    - **Anthropic Messages**（需 `Claude Code  MAX` 分组密钥）：`POST https://api-direct.dimilinks.com/v1/messages`（SDK 的 `base_url` 填 `https://api-direct.dimilinks.com/`），详见 [Anthropic Messages](/api-reference/messages/create)。
+    - **Gemini 原生 `/v1beta`**（需 `Gemini` 分组密钥）：`POST https://api-direct.dimilinks.com/v1beta/models/gemini-4-neon:generateContent`，详见 [Gemini 原生对话](/api-reference/gemini/generate-content)。
+  </Step>
+</Steps>
 
-详见 [Anthropic Messages](/api-reference/chat/anthropic-messages)。
+## 常见首调避坑
 
-## 4. 切换到流式输出
+| 现象 | 常见原因 | 排查动作 |
+| --- | --- | --- |
+| `403 model_not_allowed` | 密钥所属分组不包含该模型，或显式传 `group` 时漏掉了双空格 | 前往控制台确认密钥分组，或核对 `GET /api/pricing` 返回的原样分组名 |
+| `404` 且路径出现 `/v1/v1/messages` | Anthropic SDK / Claude Code 的 `base_url` 多写了 `/v1` | 改为 `https://api-direct.dimilinks.com/` |
+| `401 invalid_api_key` | 环境变量未导出、密钥被引号截断或令牌已被禁用 | 用 `curl https://api-direct.dimilinks.com/v1/models` 最小化验证 |
 
-```bash
-curl "https://api-direct.dimilinks.com/v1/chat/completions" \
-  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "claude-sonnet-5",
-    "stream": true,
-    "messages": [
-      {"role": "user", "content": "写一首关于深海的四行小诗"}
-    ]
-  }'
-```
+## 下一步
 
-服务端会以 `text/event-stream` 推回一连串 `data: {...}` 增量事件，最后以 `data: [DONE]` 结束。详见 [Chat completions](/api-reference/chat/completions)。
-
-## 5. 下一步
-
-- 查询当前可用模型并选择近期型号：[模型选择与更新](/api-reference/model-guide)
-- 在 Claude Code 中接入 Claude：[Claude Code](/api-reference/integrations/claude-code)
-- 在 Codex CLI 中接入 GPT：[Codex CLI](/api-reference/integrations/codex-cli)
-- 在 Cursor / Continue / Zed / Cherry Studio 等 IDE 中配置：[VS Code 与其他 IDE](/api-reference/integrations/vscode-and-ides)
-- 在控制台一键导入到 CC Switch / Cherry Studio：[CC Switch / Cherry Studio 一键导入](/api-reference/integrations/ccswitch)
-- 提交图片任务：[Create image generation](/api-reference/images/gpt-image-2/generation)
-- 提交视频任务：[Create video generation](/api-reference/videos/grok-imagine-video/generation)
-- 查询任务进度：[Retrieve image task](/api-reference/images/gpt-image-2/tasks)
+- 了解周期令牌限额、IP 白名单与控制台全功能：[控制台与密钥管理](/guides/console-and-keys)
+- 接入 Claude Code、Codex CLI、Gemini CLI 与 IDE：[客户端一键接入](/integrations/one-click-setup)
+- 查看全部 63 款在线模型与计费规则：[模型与定价总览](/models/overview)
+- 生成 1K–8K 图片或视频：[图像生成](/api-reference/images/generations) · [视频生成](/api-reference/videos/generations)

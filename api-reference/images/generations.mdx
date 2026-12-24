@@ -1,0 +1,152 @@
+---
+title: "图像生成（Generations）"
+description: "通过 POST /v1/images/generations 调用全部 14 款在线生图模型，支持 1K–8K 分辨率、6 档画质、参考图与异步任务。"
+openapi: "POST /v1/images/generations"
+icon: "image"
+---
+
+`POST /v1/images/generations` 统一支持 DimiLinks `生图` 分组下的全部 **14 款** 在线图像模型（涵盖 GPT-Image 2 / 2.5 / 2.6 与 Nano Banana / Gemini 图像系列），支持纯文生图与传入 `image_urls` 进行图生图。
+
+<Note>
+  强烈建议附加 `?async=true`（或请求体传 `"wait_for_result": false`）走异步链路。高分辨率（尤其是 4K / 8K）生成耗时较长，同步等待容易被网关或客户端超时中断。
+</Note>
+
+## 请求地址
+
+```http
+POST https://api-direct.dimilinks.com/v1/images/generations?async=true
+Content-Type: application/json
+Authorization: Bearer <DIMILINKS_API_KEY>
+```
+
+以下任一方式均可启用异步提交：
+- 查询参数：`?async=true` 或 `?wait_for_result=false`
+- 请求头：`Prefer: respond-async`
+- 请求体：`"wait_for_result": false`
+
+## 请求示例
+
+<Tabs>
+  <Tab title="文生图（GPT-Image 2.5 + 画质档）">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/images/generations?async=true" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "gpt-image-2.5-flare",
+        "prompt": "极简工业设计风格无线耳机产品摄影，柔光摄影棚，纯白背景",
+        "n": 2,
+        "size": "16:9",
+        "resolution": "2k",
+        "quality": "high",
+        "output_format": "png"
+      }'
+    ```
+  </Tab>
+  <Tab title="8K 超清生成（Nano Banana 3）">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/images/generations?async=true" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "gemini-nano-banana-3",
+        "prompt": "清晨薄雾笼罩的富士山建筑摄影，超高清质感，自然光",
+        "n": 1,
+        "size": "16:9",
+        "resolution": "8k"
+      }'
+    ```
+  </Tab>
+  <Tab title="图生图（带参考图）">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/images/generations?async=true" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "gpt-image-2",
+        "prompt": "保持产品轮廓一致，将背景替换为木质咖啡馆桌面，暖色午后自然光",
+        "n": 1,
+        "size": "1:1",
+        "resolution": "2k",
+        "image_urls": [
+          "https://example.com/product.png"
+        ]
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+异步提交响应：
+
+```json
+{
+  "created": 1798080000,
+  "task_id": "task_xxx",
+  "data": []
+}
+```
+
+拿到 `task_id` 后，调用 [查询异步图像任务](/api-reference/images/tasks) 获取最终图片签名链接。
+
+## 关键参数
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `model` | string | `gpt-image-2` | 模型 ID，全部 14 款在线型号见下表与 [模型与定价总览](/models/overview)。 |
+| `prompt` | string | 必填 | 生图或编辑提示词。 |
+| `resolution` | string | 模型默认 | 清晰度档位：`1k` / `2k` / `4k` / `8k`。**前置严格校验**：不支持或未知档位直接返回 `400`。兼容别名 `image_size` / `scale` / `upscale`。 |
+| `size` | string | `1:1` | 推荐传画幅比例（`1:1`、`3:2`、`2:3`、`4:3`、`3:4`、`16:9`、`9:16`、`21:9`、`9:21`），或传具体像素 `WxH`。 |
+| `quality` | string | `auto` | `gpt-image-2.5` 与 `gpt-image-2.6` 系列支持 6 档画质：`low` / `medium` / `high` / `xhigh` / `max` / `auto`（`auto` 与 `high` 同价）。 |
+| `n` | integer | `1` | 单次出图数量，严格受模型与分辨率上限约束（见下表）。 |
+| `image_urls` | string \| array \| object | 空 | JSON 参考图列表（支持 HTTPS URL、Data URL 或纯 Base64，单张 ≤ 20 MB）。兼容 `reference_images`、`images`、`image`、`input_images`。 |
+| `mask_url` | string | 空 | 局部重绘遮罩，需配合参考图使用。 |
+| `output_format` | string | 空 | 输出格式：`png` / `jpeg` / `webp`。 |
+| `output_compression` | integer | 空 | 配合 `jpeg` / `webp` 的压缩质量。 |
+| `background` | string | 空 | 背景偏好：`auto` / `transparent` / `opaque`。 |
+| `moderation` | string | 空 | 内容审核档位：`auto` / `low`。 |
+| `wait_for_result` | boolean | `true` | 设为 `false` 进入异步提交模式。 |
+| `response_format` | string | `url` | 传 `b64_json` 可直接返回 Base64（不建议在大图或并发场景默认开启）。 |
+
+## 严格前置校验规则（HTTP 400）
+
+<Warning>
+  生图网关对参数执行**前置严格拦截**，不会静默降级分辨率或静默忽略超限参数，确保计费与输出 100% 一致：
+  - 传入未知分辨率（如 `0.5k`、`3k`）或目标模型不支持的档位（如给 `gpt-image-2.6-ext-*` 或 `gemini-3.1-flash-lite-image-ext` 传 `2k`/`4k`）→ **直接返回 HTTP 400**。
+  - 给仅支持单张的模型（所有 `-ext` 模型、`nano-banana-pro`）或任意模型的 `8k` 档位传 `n > 1` → **直接返回 HTTP 400**。
+  - 参考图数量超过模型上限（例如给 `gpt-image-2.6-flare` / `sunburst` 传超过 1 张参考图）或单图超过 20 MB → **直接返回 HTTP 400**。
+</Warning>
+
+## 14 款生图模型能力与硬限制速查
+
+所有生图模型均归属 **`生图`** 分组（倍率 `1`），均按分辨率（及画质）固定单价计费：
+
+| 模型系列 | 支持分辨率 | 6 档 `quality` | 最大 `n` | 参考图上限 | 参考图附加费 |
+| --- | --- | --- | --- | ---: | --- |
+| `gpt-image-2` | `1k` / `2k` / `4k` | 否 | `1k`: 1；`2k`/`4k`: 4 | 9 张 | 无 |
+| `gpt-image-2.5-flare` / `gpt-image-2.5-sunburst` | `1k` / `2k` / `4k` | **是** | `1k`–`4k` 均支持 **4** | 9 张 | **+¥0.06/张** |
+| `gpt-image-2.5-ext-flare` / `gpt-image-2.5-ext-sunburst` | `1k` / `2k` / `4k` | 支持（同分辨率同价） | 强制 **1** | **15 张** | 无 |
+| `gpt-image-2.6-flare` / `gpt-image-2.6-sunburst` | `1k` / `2k` / `4k` | **是** | `1k`–`4k` 均支持 **4** | **仅 1 张** | **+¥0.06/张** |
+| `gpt-image-2.6-ext-flare` / `gpt-image-2.6-ext-sunburst` | **仅 `1k`** | 支持（固定 ¥0.10） | 强制 **1** | **15 张** | 无 |
+| `nano-banana-pro` | `1k` / `2k` / `4k` | 否 | 强制 **1** | 14 张 | 无 |
+| `gemini-nano-banana-2.1-ext` | `1k` / `2k` / `4k` | 否 | 强制 **1** | **15 张** | 无 |
+| `gemini-3.1-flash-lite-image-ext` | **仅 `1k`**（恒出 1024×1024） | 否 | 强制 **1** | **15 张** | 无 |
+| `gemini-nano-banana-3` | `1k` / `2k` / `4k` / **`8k`** | 否 | `1k`–`4k`: 4；**`8k`: 1** | 14 张 | **+¥0.02/张** |
+| `gemini-nano-banana-3-ext` | `1k` / `2k` / `4k` / **`8k`** | 否 | 强制 **1** | 14 张 | 无 |
+
+各分辨率与 6 档画质的精确单价表请查看 [模型与定价总览](/models/overview)。
+
+## 常见画幅与像素映射参考
+
+当 `size` 传入画幅比例时，服务会按 16 像素对齐映射为对应分辨率像素（以 1K / 2K / 4K 为例）：
+
+| `size` 比例 | 1K 像素 | 2K 像素 | 4K 像素 |
+| --- | ---: | ---: | ---: |
+| `1:1` / `auto` | `1024x1024` | `2048x2048` | `2880x2880` |
+| `3:2` | `1008x672` | `2016x1344` | `3504x2336` |
+| `2:3` | `672x1008` | `1344x2016` | `2336x3504` |
+| `4:3` | `1024x768` | `2048x1536` | `3264x2448` |
+| `3:4` | `768x1024` | `1536x2048` | `2448x3264` |
+| `16:9` | `1024x576` | `2048x1152` | `3840x2160` |
+| `9:16` | `576x1024` | `1152x2048` | `2160x3840` |
+| `21:9` | `1008x432` | `2016x864` | `3696x1584` |
+| `9:21` | `432x1008` | `864x2016` | `1584x3696` |

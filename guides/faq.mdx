@@ -1,0 +1,64 @@
+---
+title: "常见问题与排错 FAQ"
+description: "排查 DimiLinks 接入高频问题：403 分组与双空格、/v1/v1/messages、生图 400 校验、参考图上限、lmage2 域名与价格缓存。"
+icon: "circle-question"
+---
+
+本页汇总开发者首次接入和生产运行中最常遇到的报错与排查要点。更多 HTTP 状态码定义请参见 [Errors](/api-reference/errors)。
+
+## 1. 为什么返回 `403 model_not_allowed`？
+
+绝大多数 `403` 并不是模型下线，而是**分组不匹配**：
+
+1. **密钥分组与目标模型 `enable_groups` 无交集**：例如使用 `Open ai 特价 pro 不降智` 分组的密钥调用 `claude-sonnet-5-6`（属于 `Claude Code  MAX`）或 `gpt-image-2`（属于 `生图`）。请前往控制台创建对应分组的密钥。
+2. **手动传 `group` 时漏了双空格**：现网中有两个分组名包含**连续两个空格**：
+   - `Claude Code  MAX`（`Code` 与 `MAX` 之间是 **2 个空格**）
+   - `Open ai  UltraFast`（`ai` 与 `UltraFast` 之间是 **2 个空格**）
+   手敲成单空格会直接触发 `403`。建议默认**不传 `group`** 走密钥绑定分组，或严格按 `GET /api/pricing` 返回的原样字符串传递。
+3. **开启了模型白名单**：检查控制台密钥的 `model_limits_enabled` 是否放开了该模型。
+
+## 2. 为什么 Anthropic SDK / Claude Code 报 404，日志显示 `/v1/v1/messages`？
+
+OpenAI 兼容接口的 Base URL 需要带 `/v1`（`https://api-direct.dimilinks.com/v1`），而 Anthropic 官方 SDK 与 Claude Code 会**自动追加 `/v1/messages`**。
+
+- 正确配置：`ANTHROPIC_BASE_URL="https://api-direct.dimilinks.com/"`
+- 错误配置：`ANTHROPIC_BASE_URL="https://api-direct.dimilinks.com/v1"`（会被拼成 `/v1/v1/messages`）
+
+## 3. 为什么生图接口直接返回 HTTP `400`？
+
+生图网关对 `resolution`、`n` 与参考图数量执行**前置严格校验**，不再静默降级或静默截断，避免「收高档费却出低档图」：
+
+- **未知或不支持的分辨率**：例如传了 `0.5k`、`3k`，或给仅支持 `1k` 的 `gpt-image-2.6-ext-flare` / `gemini-3.1-flash-lite-image-ext` 传了 `2k`/`4k`，都会直接报 `400`。
+- **`n` 超出模型上限**：所有 `-ext` 模型、`nano-banana-pro` 以及任意模型的 `8k` 档位均强制 `n = 1`，传入 `n > 1` 会立即返回 `400`。
+- **参考图数量超限**：不同模型上限差异很大——例如 `gpt-image-2.6-flare` / `gpt-image-2.6-sunburst` 仅支持 **1 张** 参考图；`gpt-image-2` / `gpt-image-2.5` 支持 9 张；`gemini-nano-banana-3` 支持 14 张；各 `-ext` 模型支持 15 张。
+
+完整硬限制请对照 [图像生成](/api-reference/images/generations) 与 [模型与定价总览](/models/overview)。
+
+## 4. 为什么打开生图结果链接提示域名无法解析？
+
+请检查域名首字母：**图片分发域名是 `https://lmage2.dimilinks.com`，首字母是小写字母 `l`（Lima），不是大写 `I` 也不是 `i`（`image2`）。**
+
+- 正确：`https://lmage2.dimilinks.com/p/img/...`
+- 错误：`https://image2.dimilinks.com/p/img/...`
+
+此外，该签名链接自带 `exp` 与 `sig` 参数，无需携带 `Authorization: Bearer` 头，有效期约 **24 小时**；过期后请重新查询任务或提前转存到你的对象存储。
+
+## 5. 可以只靠 `/api/pricing` 的 `pricing_version` 做永久缓存吗？
+
+**不可以。** 即使模型目录或分组价格已发生变化，`pricing_version` 字段仍可能保持不变。
+
+建议做法：
+- 使用 **TTL 定时刷新**（例如每 10–30 分钟拉取一次 `GET https://api-direct.dimilinks.com/api/pricing`）；
+- 若需本地判重，请对完整响应体或 `data` + `group_ratio` 计算本地哈希，不要单靠 `pricing_version` 决定是否跳过更新。
+
+## 6. 为什么在控制台看不到 GPT 密钥的 CC Switch 按钮？Codex CLI 怎么接？
+
+Codex CLI 默认依赖 Responses 协议，而 DimiLinks 直连 `/v1/responses` 仍在全模型实测验证阶段。因此控制台对 GPT 密钥统一引导**通过 Magpie 接入 Codex**（由 Magpie 将 Codex 请求转换为 DimiLinks 已稳定验证的 Chat Completions 链路），避免直连不稳定。详细步骤见 [Codex CLI 接入](/integrations/codex-cli)。
+
+## 7. 为什么调用 Gemini `:countTokens` 返回 `404`？
+
+DimiLinks 的 `/v1beta` 原生协议当前完整支持 `:generateContent`、`:streamGenerateContent` 与 `GET /v1beta/models`，但 `:countTokens` 尚未实现并明确返回 `404`，避免误发计费请求。请在本地使用 tokenizer 估算 token，或在正式响应的 `usageMetadata` 中读取精确消耗。
+
+## 8. 视频提交超时后可以直接重试吗？
+
+**不要盲目自动重试 `POST /v1/videos`。** 该接口不是幂等操作，如果客户端超时但服务端已成功受理，重复提交会创建多个视频任务并重复扣费。建议增大提交请求超时时间（至少 30 秒），若遇网络中断先前往 [控制台 · 用量日志](https://dimilinks.com/console/logs) 确认是否已生成任务。

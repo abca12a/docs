@@ -1,0 +1,64 @@
+---
+title: "Gemini CLI 接入"
+description: "在 Gemini CLI 中接入 DimiLinks 的 Gemini 4 Neon / Carbon / Hydrogen 与 Gemini 3.8 Flash 模型。"
+icon: "gem"
+---
+
+DimiLinks 现已完整开放 **Gemini 原生 `/v1beta` 协议** 与 **OpenAI 兼容协议** 双入口，可直接对接 Google 官方 [Gemini CLI](https://github.com/google-gemini/gemini-cli) 及支持 Gemini 原生协议的桌面/IDE 工具。
+
+## 准备密钥
+
+前往 [控制台 · API 密钥](https://dimilinks.com/console/token) 创建一把分组为 **`Gemini`**（0.5× 倍率）的密钥。
+
+## 方式一：CC Switch 一键导入（推荐）
+
+1. 在控制台展开绑定了 `Gemini` 分组（或限定 `gemini-*` 模型）的密钥行。
+2. 点击 **导入到 CC Switch**，控制台会自动生成 `app=gemini` 的 Deep Link，并将 `endpoint` 设为 `https://api-direct.dimilinks.com/`。
+3. 在 CC Switch 中切换到该 Gemini 供应商后启动 Gemini CLI。
+
+详见 [客户端一键导入](/integrations/one-click-setup)。
+
+## 方式二：手动配置环境变量
+
+在终端设置 Gemini 原生网关地址与 API Key：
+
+<Tabs>
+  <Tab title="macOS / Linux (Bash / Zsh)">
+    ```bash
+    export GOOGLE_GEMINI_BASE_URL="https://api-direct.dimilinks.com/"
+    export GEMINI_API_KEY="sk-..."
+    gemini
+    ```
+  </Tab>
+  <Tab title="Windows (PowerShell)">
+    ```powershell
+    $env:GOOGLE_GEMINI_BASE_URL = "https://api-direct.dimilinks.com/"
+    $env:GEMINI_API_KEY = "sk-..."
+    gemini
+    ```
+  </Tab>
+</Tabs>
+
+网关同时支持 `x-goog-api-key` 请求头、`Authorization: Bearer` 请求头与 `?key=` 查询参数，Gemini CLI 默认行为可直接通过鉴权。
+
+## 在线 Gemini 模型
+
+| 场景 | 模型 ID | 支持协议 |
+| --- | --- | --- |
+| 综合主力与代码开发 | `gemini-4-neon` | Gemini `/v1beta`、OpenAI `/v1/chat/completions` |
+| 复杂深度推理 | `gemini-4-carbon` | Gemini `/v1beta`、OpenAI `/v1/chat/completions` |
+| 均衡性价比 | `gemini-4-hydrogen` | Gemini `/v1beta`、OpenAI `/v1/chat/completions` |
+| 高速低延迟响应 | `gemini-3.8-flash` | Gemini `/v1beta`、OpenAI `/v1/chat/completions` |
+
+## 使用 OpenAI 兼容客户端调用 Gemini
+
+如果你的工具暂不支持 `/v1beta` 原生协议，也可以直接通过 OpenAI 兼容入口调用上述 4 款模型：
+
+- **Base URL**：`https://api-direct.dimilinks.com/v1`
+- **API Key**：绑定 `Gemini` 分组的 DimiLinks 密钥
+- **Model**：`gemini-4-neon`（或其他在线 Gemini 型号）
+
+## 注意事项
+
+- **`:countTokens` 返回 `404`**：DimiLinks `/v1beta` 原生入口支持 `:generateContent`、`:streamGenerateContent` 与 `GET /v1beta/models`，但不提供 `:countTokens` 端点。若客户端日志提示 `countTokens 404`，属于正常边界，不影响主对话与流式调用；详见 [Gemini 原生对话](/api-reference/gemini/generate-content)。
+- **`403 model_not_allowed`**：请确认密钥分组为 `Gemini`，其他分组的密钥无法调用 Gemini 文本模型。

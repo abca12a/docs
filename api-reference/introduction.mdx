@@ -1,46 +1,60 @@
 ---
-title: "API reference"
-description: "DimiLinks 统一 API 的基础信息和路由概览。"
+title: "API 概览与协议边界"
+description: "DimiLinks 统一网关地址、已正式开放协议、异步任务链路以及保留路由的客观边界说明。"
 icon: "terminal"
 ---
 
-## 请求地址
+所有公开 API 均统一部署在 `https://api-direct.dimilinks.com`，使用控制台签发的同一套 API 密钥体系按分组路由计费。
 
-所有公开 API 请求统一走 `api-direct.dimilinks.com`。模型接口的推荐请求地址是 `https://api-direct.dimilinks.com/v1`，并共用同一把 Bearer 密钥。
+## Base URL 规范
 
-| 使用方式 | 客户端中填写的 Base URL | 说明 |
+| 协议体系 | 客户端填写的 Base URL | 网关完整路径示例 |
 | --- | --- | --- |
-| OpenAI 兼容 SDK / 通用 HTTP 客户端 | `https://api-direct.dimilinks.com/v1` | 直接追加 `/chat/completions`、`/models`、`/images/*` 等路由 |
-| Anthropic 官方 SDK / Claude Code | `https://api-direct.dimilinks.com/` | 客户端会自动追加 `/v1/messages`，不要重复填写 `/v1` |
+| OpenAI 兼容（文本 / 图像 / 视频 / 模型） | `https://api-direct.dimilinks.com/v1` | `POST /v1/chat/completions` |
+| Anthropic 原生（Claude 全系） | `https://api-direct.dimilinks.com/` | `POST /v1/messages` |
+| Gemini 原生（Gemini 全系） | `https://api-direct.dimilinks.com/` | `POST /v1beta/models/{model}:generateContent` |
+| 公开定价与状态（免鉴权） | `https://api-direct.dimilinks.com` | `GET /api/pricing` · `GET /api/status` |
 
-详见 [Authentication](/api-reference/authentication)。
+## 已正式开放的核心路由
 
-## 路由概览
-
-| 方法 | 完整地址 | 说明 |
+| 方法 | 完整路径 | 协议与用途 |
 | --- | --- | --- |
-| `GET` | `https://api-direct.dimilinks.com/v1/models` | 查询当前密钥可用模型 |
-| `POST` | `https://api-direct.dimilinks.com/v1/chat/completions` | OpenAI 兼容对话；适用于 GPT，也支持以 OpenAI 协议调用 Claude 等文本模型 |
-| `POST` | `https://api-direct.dimilinks.com/v1/messages` | Anthropic 原生协议；推荐 Claude SDK / Claude Code 使用 |
-| `POST` | `https://api-direct.dimilinks.com/v1/images/generations` | 文生图，支持 JSON 参考图扩展 |
-| `POST` | `https://api-direct.dimilinks.com/v1/images/edits` | multipart 图生图与编辑 |
-| `POST` | `https://api-direct.dimilinks.com/v1/videos/generations` | 文生视频与参考图生视频 |
-| `GET` | `https://api-direct.dimilinks.com/v1/tasks/{task_id}` | 图片与视频通用任务查询 |
-| `GET` | `https://api-direct.dimilinks.com/v1/videos/{task_id}/content` | 视频任务结果直链（鉴权访问） |
-| `GET` | `https://lmage2.dimilinks.com/p/img/{image_id}/{idx}` | 图片签名链接（无需 Bearer，URL 自带签名） |
+| `GET` | `/api/pricing` | 公开分组、模型目录与计费规则（无需鉴权） |
+| `GET` | `/v1/models` | 查询当前 API Key 可用模型列表（兼容 OpenAI / Anthropic / Gemini 头） |
+| `GET` | `/v1beta/models` | 查询 Gemini 格式可用模型列表 |
+| `POST` | `/v1/chat/completions` | OpenAI 兼容文本对话、多模态与工具调用 |
+| `POST` | `/v1/messages` | Anthropic 原生 Messages 协议（含 Prompt Caching、Tool Use、思考模式） |
+| `POST` | `/v1beta/models/{model}:generateContent` | Gemini 原生内容生成（流式使用 `:streamGenerateContent?alt=sse`） |
+| `POST` | `/v1/images/generations` | 统一图像生成（1K–8K、多画质档位、参考图，推荐 `?async=true`） |
+| `POST` | `/v1/images/edits` | Multipart 表单上传参考图编辑 |
+| `GET` | `/v1/tasks/{task_id}` | 异步图像任务状态与结果查询 |
+| `POST` | `/v1/videos` | 统一异步视频生成（Seedance / Wan / HappyWan） |
+| `GET` | `/v1/videos/{task_id}` | 视频任务状态与进度查询 |
+| `GET` | `/v1/videos/{task_id}/content` | 视频成片下载（需 Bearer 鉴权） |
+| `GET` | `https://lmage2.dimilinks.com/p/img/{id}/{idx}` | 图片 24h 签名分发直链（无需 Bearer） |
 
-## 协议风格
+## 异步链路建议
 
-- 文本对话：与 OpenAI / Anthropic 官方 SDK 兼容，可直接把 base URL 指过来使用。
-- 图片：响应结构遵循 OpenAI Images 习惯，`data[].url` 可能是相对路径、HTTPS 链接或 Data URL。
-- 视频：默认异步链路，提交后立即返回 `task_id`，再用 `/v1/tasks/{task_id}` 轮询。
-
-## 异步任务建议
+图像与视频生成耗时较长（几十秒至数分钟不等），生产环境建议统一使用异步链路，避免网关或 HTTP 客户端长连接超时：
 
 ```text
-POST https://api-direct.dimilinks.com/v1/images/generations?async=true   # 图片提交
-POST https://api-direct.dimilinks.com/v1/videos/generations              # 视频提交（始终异步）
-GET  https://api-direct.dimilinks.com/v1/tasks/{task_id}                 # 通用查询
+# 图像异步链路
+POST https://api-direct.dimilinks.com/v1/images/generations?async=true
+GET  https://api-direct.dimilinks.com/v1/tasks/{task_id}
+
+# 视频异步链路（默认即异步）
+POST https://api-direct.dimilinks.com/v1/videos
+GET  https://api-direct.dimilinks.com/v1/videos/{task_id}
+GET  https://api-direct.dimilinks.com/v1/videos/{task_id}/content
 ```
 
-图片和视频生成耗时不固定，异步链路可以避免长连接、网关超时和页面关闭引起的丢任务。
+## 路由保留与暂未全量开放的协议边界
+
+网关层对部分扩展协议保留了标准兼容路由，但当前现网公开目录尚未全量开放对应模型或仍在实测中，请在集成选型时注意以下边界：
+
+| 协议 / 路由 | 当前状态 | 推荐替代方案 |
+| --- | --- | --- |
+| `POST /v1/responses`（含 WebSocket） | 直连协议仍在全模型实测验证中，控制台暂未开放直连推荐 | 编程与 Codex CLI 请通过 [Magpie](/integrations/codex-cli) 转接至 Chat Completions，或直接调用 `/v1/chat/completions` |
+| `/v1/embeddings`、`/v1/audio/*`、`/v1/rerank`、`/v1/realtime` | 网关保留兼容路由，当前公开 `/api/pricing` 尚未上架独立定价模型 | 实时可用范围请始终以 `GET /api/pricing` 为准 |
+| `/v1beta/models/{model}:countTokens` | 未实现，网关明确返回 `404` | 本地估算 token，或在正式响应的 `usageMetadata` 中读取实际计数 |
+| `/v1/images/variations`、`/v1/files`、`/v1/fine-tunes` | 未开放，调用返回未实现错误 | 图生图请使用 `/v1/images/generations`（`image_urls`）或 `/v1/images/edits` |

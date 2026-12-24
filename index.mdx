@@ -1,70 +1,70 @@
 ---
-title: "DimiLinks API 文档"
-description: "面向开发者：调用 Claude / GPT 文本对话、gpt-image-2 图片创作、grok-imagine-video 视频生成。"
+title: "DimiLinks 开发者文档"
+description: "统一网关调用 GPT-6.3、Claude 5.6、Gemini 4、国产主力模型，以及 1K–8K 图像生成与 Seedance / Wan 视频生成 API。"
 icon: "sparkles"
 ---
 
-DimiLinks 提供与 OpenAI、Anthropic 使用习惯一致的统一 API。一把 Bearer 密钥就能调用 Claude、GPT 等文本模型，并提交 `gpt-image-2` 图片任务和 `grok-imagine-video` 视频任务。
+DimiLinks 提供统一的多模态模型 API 网关，全面兼容 **OpenAI Chat Completions**、**Anthropic Messages** 与 **Gemini 原生 `/v1beta`** 协议，并支持 1K–8K 图像生成/编辑与 Seedance / Wan 统一异步视频生成。使用控制台签发的 API Key，即可在服务端代码或主流 AI 编程工具中按分组按需调用全系列模型。
 
 <Note>
-  图片和视频生成都建议走异步链路：提交任务后用任务接口轮询结果。
+  DimiLinks 按分组开放模型与倍率。创建密钥时请先确认目标模型所属分组，避免首调遇到 `403 model_not_allowed`；运行时可随时通过公开接口 `GET https://api-direct.dimilinks.com/api/pricing` 获取最新分组与价格。
 </Note>
 
 <Columns cols={2}>
-  <Card title="快速开始" icon="rocket" href="/quickstart">
-    一段 curl 跑通鉴权和首次对话调用。
+  <Card title="5 分钟快速开始" icon="rocket" href="/quickstart">
+    通过 curl、Python 或 Node.js 跑通首次对话与流式调用。
   </Card>
-  <Card title="对话 / Chat completions" icon="message" href="/api-reference/chat/completions">
-    用 OpenAI 风格协议调用 GPT、Claude 等文本模型。
+  <Card title="客户端一键接入" icon="plug" href="/integrations/one-click-setup">
+    经 Magpie、CC Switch 或 Cherry Studio 接入 Claude Code、Codex CLI、Gemini CLI 与主流 IDE。
   </Card>
-  <Card title="Anthropic Messages" icon="brain" href="/api-reference/chat/anthropic-messages">
-    Anthropic 原生协议入口，调用 Claude 全系列。
+  <Card title="模型与定价总览" icon="table-cells" href="/models/overview">
+    查看全部 63 款在线模型、9 个分组倍率、8K 生图与按秒/按次视频计费矩阵。
   </Card>
-  <Card title="文生图 / gpt-image-2" icon="image" href="/api-reference/images/gpt-image-2/generation">
-    1K / 2K / 4K 图片生成、编辑与异步任务查询。
-  </Card>
-  <Card title="文生视频 / grok-imagine-video" icon="film" href="/api-reference/videos/grok-imagine-video/generation">
-    6 到 20 秒短视频，支持文本与参考图两种模式。
-  </Card>
-  <Card title="IDE / CLI 接入" icon="laptop-code" href="/api-reference/integrations/ccswitch">
-    Claude Code、Codex CLI、Cursor、Continue、Cherry Studio 等。
+  <Card title="API 参考手册" icon="terminal" href="/api-reference/introduction">
+    覆盖 OpenAI、Anthropic、Gemini 原生协议及图像、视频异步任务接口。
   </Card>
 </Columns>
 
-## 请求地址
+## 核心请求域名规范
 
-DimiLinks 的模型 API 统一使用以下请求地址：
+所有公开 API 均托管在统一网关域名 `https://api-direct.dimilinks.com` 下，区别仅在于不同 SDK / 客户端是否会自动追加版本前缀：
+
+| 协议 / 客户端类型 | 填写的 Base URL | 实际完整路径示例 |
+| --- | --- | --- |
+| OpenAI 兼容 SDK / 通用 HTTP 客户端 | `https://api-direct.dimilinks.com/v1` | `POST /v1/chat/completions` |
+| Anthropic 官方 SDK / Claude Code | `https://api-direct.dimilinks.com/` | `POST /v1/messages` |
+| Gemini 原生 SDK / Gemini CLI | `https://api-direct.dimilinks.com/` | `POST /v1beta/models/{model}:generateContent` |
+| 公开定价目录（无需鉴权） | `https://api-direct.dimilinks.com` | `GET /api/pricing` |
+
+<Warning>
+  Anthropic 官方 SDK 与 Claude Code 会自动拼接 `/v1/messages`，因此 `base_url` 务必填写 `https://api-direct.dimilinks.com/`（不要带 `/v1`），否则会请求错误的 `/v1/v1/messages`。
+</Warning>
+
+## 核心接口一览
 
 ```text
-https://api-direct.dimilinks.com/v1
+GET  https://api-direct.dimilinks.com/api/pricing                            # 公开分组、模型与计费真值（免鉴权）
+GET  https://api-direct.dimilinks.com/v1/models                              # 当前密钥可用模型列表
+POST https://api-direct.dimilinks.com/v1/chat/completions                    # 文本对话（OpenAI 兼容协议）
+POST https://api-direct.dimilinks.com/v1/messages                            # 文本对话（Anthropic 原生协议）
+POST https://api-direct.dimilinks.com/v1beta/models/{model}:generateContent  # 文本对话（Gemini 原生协议）
+POST https://api-direct.dimilinks.com/v1/images/generations?async=true       # 图像生成（推荐异步提交）
+POST https://api-direct.dimilinks.com/v1/images/edits                        # 图像编辑（Multipart 上传）
+GET  https://api-direct.dimilinks.com/v1/tasks/{task_id}                     # 图像异步任务查询
+POST https://api-direct.dimilinks.com/v1/videos                              # 视频生成（Seedance / Wan 统一异步提交）
+GET  https://api-direct.dimilinks.com/v1/videos/{task_id}                    # 视频任务查询
+GET  https://api-direct.dimilinks.com/v1/videos/{task_id}/content            # 视频成片下载（需 Bearer 鉴权）
 ```
 
-OpenAI 兼容接口可直接把它填写为 base URL。Anthropic 官方 SDK、Claude Code 等原生客户端会自动追加 `/v1/messages`，因此这类客户端的 `base_url` 要填写为 `https://api-direct.dimilinks.com/`，避免请求变成错误的 `/v1/v1/messages`。两种配置使用同一域名和同一把 Bearer 密钥。
+## 平台产品入口
 
-## 推荐链路
+除开发者 API 外，DimiLinks 站点还提供开箱即用的 Web 能力：
 
-```text
-POST https://api-direct.dimilinks.com/v1/chat/completions          # 对话（OpenAI 兼容，推荐编程使用）
-POST https://api-direct.dimilinks.com/v1/messages                  # 对话（Anthropic 原生协议）
-POST https://api-direct.dimilinks.com/v1/images/generations?async=true  # 图片：异步提交
-POST https://api-direct.dimilinks.com/v1/videos/generations             # 视频：异步提交（默认即异步）
-GET  https://api-direct.dimilinks.com/v1/tasks/{task_id}                # 图片 / 视频任务通用查询
-```
-
-## 常用入口
-
-| 能力 | 页面 |
-| --- | --- |
-| 鉴权方式 | [Authentication](/api-reference/authentication) |
-| 查询模型 | [List models](/api-reference/models) |
-| 选择近期模型 | [模型选择与更新](/api-reference/model-guide) |
-| 文本对话 (OpenAI 兼容) | [Chat completions](/api-reference/chat/completions) |
-| 文本对话 (Anthropic 原生) | [Anthropic Messages](/api-reference/chat/anthropic-messages) |
-| 生成图片 | [Create image generation](/api-reference/images/gpt-image-2/generation) |
-| 编辑图片 | [Create image edit](/api-reference/images/gpt-image-2/edits) |
-| 生成视频 | [Create video generation](/api-reference/videos/grok-imagine-video/generation) |
-| 查询任务 | [Retrieve image task](/api-reference/images/gpt-image-2/tasks) |
-| Claude Code 接入 | [Claude Code](/api-reference/integrations/claude-code) |
-| Codex / Cursor / IDE 接入 | [Codex CLI](/api-reference/integrations/codex-cli) · [VS Code 与其他 IDE](/api-reference/integrations/vscode-and-ides) |
-| 一键导入到本地客户端 | [CC Switch / Cherry Studio](/api-reference/integrations/ccswitch) |
-| 错误格式 | [Errors](/api-reference/errors) |
+| 入口 | 地址 | 用途 |
+| --- | --- | --- |
+| 官网主页 | [dimilinks.com](https://dimilinks.com) | 产品概览与最新动态 |
+| 公开模型广场与定价 | [dimilinks.com/pricing](https://dimilinks.com/pricing) | 按分组筛选模型、查看实时倍率与价格计算 |
+| 控制台 | [dimilinks.com/console](https://dimilinks.com/console) | 管理 API 密钥（`/console/token`）、账单充值、用量日志与设置 |
+| 在线创作台 | [dimilinks.com/create](https://dimilinks.com/create) | 浏览器直接体验多模态图像与视频创作 |
+| 无限画布与作品库 | [dimilinks.com/console/canvas](https://dimilinks.com/console/canvas) | 节点式视觉创作编排与 [作品库](https://dimilinks.com/console/library) 管理 |
+| 实时服务状态与更新日志 | [dimilinks.com/status](https://dimilinks.com/status) | 查看各服务实时健康度与 [版本更新日志](https://dimilinks.com/changelog) |

@@ -1,0 +1,95 @@
+---
+title: "图像编辑（Edits · Multipart）"
+description: "通过 POST /v1/images/edits 上传本地参考图文件进行图生图与多图融合，含各模型参考图上限与 n 硬限制。"
+openapi: "POST /v1/images/edits"
+icon: "wand-magic-sparkles"
+---
+
+`POST /v1/images/edits` 接受 `multipart/form-data` 文件上传，适用于服务端直接提交本地图片二进制进行风格迁移、局部编辑与多图融合。
+
+<Tip>
+  如果你的参考图已经是公网 HTTPS URL 或 Data URL，优先使用 [图像生成（Generations）](/api-reference/images/generations) 搭配 `image_urls` 与 `?async=true`，传输更轻且更容易控制异步轮询。
+</Tip>
+
+## 请求地址
+
+```http
+POST https://api-direct.dimilinks.com/v1/images/edits
+Content-Type: multipart/form-data
+Authorization: Bearer <DIMILINKS_API_KEY>
+```
+
+至少上传一张参考图文件（单文件最大 **20 MB**）。
+
+## 单图编辑示例
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/images/edits" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -F "model=gpt-image-2.5-flare" \
+  -F "prompt=保留人物主体与姿势，替换为复古胶片质感的海边日落背景" \
+  -F "size=16:9" \
+  -F "resolution=2k" \
+  -F "quality=high" \
+  -F "n=1" \
+  -F "image=@/path/to/reference.png"
+```
+
+## 多图融合示例
+
+多图融合时使用 `image[]` 重复上传多个文件（注意不要超过目标模型的参考图上限）：
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/images/edits" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -F "model=gpt-image-2.5-ext-flare" \
+  -F "prompt=融合三张参考图的配色与材质，生成统一风格的电商主图" \
+  -F "size=1:1" \
+  -F "resolution=2k" \
+  -F "n=1" \
+  -F "image[]=@/path/to/ref-1.png" \
+  -F "image[]=@/path/to/ref-2.png" \
+  -F "image[]=@/path/to/ref-3.png"
+```
+
+## 支持的文件表单字段
+
+| 表单字段 | 说明 |
+| --- | --- |
+| `image` | 单文件上传（推荐）。 |
+| `image[]` | 多文件数组上传（推荐）。 |
+| `images` / `images[]` | 多文件兼容字段。 |
+| `image_1`、`image_2` … | 编号多文件兼容字段。 |
+| `mask` | 可选遮罩文件。 |
+
+## 模型级参考图上限、附加费与 `n` 硬限制
+
+`/v1/images/edits` 与 `/v1/images/generations` 共用完全相同的模型能力表与 `400` 严格校验：
+
+| 需求场景 | 推荐模型 | 参考图上限 | 参考图单价 | 最大 `n` | 避坑提醒 |
+| --- | --- | ---: | --- | --- | --- |
+| 1 张参考图精修 | `gpt-image-2.6-flare` / `sunburst` | **1 张** | +¥0.06/张 | 4 | 传 2 张及以上参考图会直接报 `400` |
+| 2–9 张参考图且需多图出图 | `gpt-image-2.5-flare` / `sunburst` | 9 张 | +¥0.06/张 | 4（1k–4k） | 9 张以上请改用 `-ext` 系列 |
+| 2–9 张参考图（免参考图费） | `gpt-image-2` | 9 张 | 无额外费 | `1k`: 1；`2k`/`4k`: 4 | — |
+| 10–15 张多图融合（免参考图费） | `gpt-image-2.5-ext-*` / `gemini-nano-banana-2.1-ext` | **15 张** | 无额外费 | 强制 **1** | 传 `n > 1` 直接报 `400` |
+| 8K 高清图生图 | `gemini-nano-banana-3` / `gemini-nano-banana-3-ext` | 14 张 | 原版 +¥0.02/张；ext 无 | `8k` 强制 **1** | `8k` 传 `n > 1` 直接报 `400` |
+| 仅 1K 经济多图融合 | `gpt-image-2.6-ext-*` / `gemini-3.1-flash-lite-image-ext` | **15 张** | 无额外费 | 强制 **1** | 传 `2k`/`4k` 直接报 `400` |
+
+## 成功响应
+
+返回结构与 `/v1/images/generations` 一致：
+
+```json
+{
+  "created": 1798080000,
+  "task_id": "task_xxx",
+  "data": [
+    {
+      "url": "https://lmage2.dimilinks.com/p/img/img_xxx/0?exp=1798166400000&sig=...",
+      "file_id": "file_xxx"
+    }
+  ]
+}
+```
+
+图片签名直链规则与过期说明见 [查询异步图像任务](/api-reference/images/tasks)。

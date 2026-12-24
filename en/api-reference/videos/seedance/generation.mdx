@@ -8,7 +8,7 @@ icon: "film"
 `seedance 2.0` and `seedance 2.5` belong to the `seedance/h3` group and use the unified `POST /v1/videos` endpoint with per-second billing; the resolution determines the per-second price. Tasks are asynchronous: creation returns a `task_id`, then use [Retrieve video task](/en/api-reference/videos/tasks) to poll status and download the result.
 
 <Note>
-  Public model names carry **no `-A` suffix**: pass either `seedance 2.0` or `seedance 2.5` as `model`. See [Video groups and billing rules](/en/api-reference/videos/groups) for the differences between the two video groups.
+  Pass either `seedance 2.0` or `seedance 2.5` as `model`. See [Video groups and billing rules](/en/api-reference/videos/groups) for the differences between the two video groups.
 </Note>
 
 ## Endpoint
@@ -71,7 +71,7 @@ Cost = per-second price × `seconds`. Prices may change; use `GET /api/pricing` 
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `model` | string | yes | `seedance 2.0` or `seedance 2.5` (no `-A` suffix). |
+| `model` | string | yes | `seedance 2.0` or `seedance 2.5`. |
 | `prompt` | string | yes | Video description; reference media with `@图N` / `@视频N` / `@音频N` placeholders, numbered from 1 by array position. |
 | `seconds` | integer | no | `seedance 2.0`: 4-15s; `seedance 2.5`: 4-30s; default 4. |
 | `resolution` | string | no | `seedance 2.0`: `480p` / `720p` / `1080p`; `seedance 2.5`: `480p` / `720p`; default `480p`. |

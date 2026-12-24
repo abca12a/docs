@@ -1,11 +1,11 @@
 ---
-title: "Create chat completion"
-description: "用 OpenAI 兼容协议调用 Claude、GPT 等文本模型。"
-openapi: "POST /chat/completions"
+title: "OpenAI 兼容对话（Chat Completions）"
+description: "通过 POST /v1/chat/completions 使用 OpenAI 兼容协议调用 GPT-6.3、Claude 5.6、Gemini 4 与国产文本模型。"
+openapi: "POST /v1/chat/completions"
 icon: "message"
 ---
 
-`/v1/chat/completions` 是 DimiLinks 推荐的对话入口。请求与响应结构与 OpenAI 官方接口保持一致，可直接使用 OpenAI SDK；只要把 `model` 换成当前密钥可用的文本模型名称，就可以调用 Claude、GPT 等模型。
+`POST /v1/chat/completions` 是 DimiLinks 覆盖面最广的文本与多模态对话接口。请求与响应完全兼容 OpenAI Chat Completions 规范，可直接使用官方 OpenAI SDK 调用 GPT、Claude、Gemini 以及 DeepSeek、GLM、Kimi、Qwen、MiniMax 等全部在线文本模型。
 
 ## 请求地址
 
@@ -15,47 +15,50 @@ Content-Type: application/json
 Authorization: Bearer <DIMILINKS_API_KEY>
 ```
 
-## 简单示例
+## 基础对话示例
 
 ```bash
 curl "https://api-direct.dimilinks.com/v1/chat/completions" \
   -H "Authorization: Bearer $DIMILINKS_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-sonnet-5",
+    "model": "gpt-6.3-astra",
     "messages": [
-      {"role": "system", "content": "你是一位简洁的中文助手。"},
-      {"role": "user", "content": "用一句话解释什么是冥王星。"}
+      {"role": "system", "content": "你是一位严谨的技术顾问。"},
+      {"role": "user", "content": "简述 HTTP/3 相比 HTTP/2 的核心改进。"}
     ]
   }'
 ```
 
-返回（节选）：
+响应示例（节选）：
 
 ```json
 {
   "id": "chatcmpl_xxx",
   "object": "chat.completion",
-  "created": 1777080000,
-  "model": "claude-sonnet-5",
+  "created": 1798080000,
+  "model": "gpt-6.3-astra",
   "choices": [
     {
       "index": 0,
-      "message": { "role": "assistant", "content": "..." },
+      "message": {
+        "role": "assistant",
+        "content": "HTTP/3 基于基于 UDP 的 QUIC 协议传输，彻底消除了 TCP 层的队头阻塞，并内置 TLS 1.3 与连接迁移能力。"
+      },
       "finish_reason": "stop"
     }
   ],
   "usage": {
-    "prompt_tokens": 32,
-    "completion_tokens": 24,
-    "total_tokens": 56
+    "prompt_tokens": 30,
+    "completion_tokens": 45,
+    "total_tokens": 75
   }
 }
 ```
 
-## 流式输出
+## 流式输出（SSE）
 
-请求加上 `"stream": true`，服务端会以 `text/event-stream` 推回增量片段，最后以 `data: [DONE]` 结束。
+在请求体中设置 `"stream": true`，网关会以 `text/event-stream` 推送 `chat.completion.chunk` 事件，最后以 `data: [DONE]` 结束：
 
 ```bash
 curl "https://api-direct.dimilinks.com/v1/chat/completions" \
@@ -63,113 +66,52 @@ curl "https://api-direct.dimilinks.com/v1/chat/completions" \
   -H "Content-Type: application/json" \
   -N \
   -d '{
-    "model": "gpt-5.5",
+    "model": "gpt-6.3-astra",
     "stream": true,
     "messages": [
-      {"role": "user", "content": "写一首关于深海的四行小诗"}
+      {"role": "user", "content": "写一段 Go 并发安全缓存的最小示例"}
     ]
   }'
 ```
 
-每个事件结构：
+## 常用请求参数
 
-```text
-data: {"id":"chatcmpl_xxx","object":"chat.completion.chunk","model":"gpt-5.5",
-"choices":[{"index":0,"delta":{"content":"深"},"finish_reason":null}]}
-```
+除以下常用字段外，目标模型支持的扩展参数将按兼容协议原样透传：
 
-## 参数
-
-仅列出常用字段，未列出的字段如果模型支持则原样透传给上游。
-
-| 参数 | 类型 | 默认值 | 说明 |
+| 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `model` | string | 必填 | 模型 ID，例如 `claude-sonnet-5`、`claude-opus-4-8`、`gpt-5.5`、`gpt-5.6-terra`、`qwen3.7-max` 等。 |
-| `messages` | array | 必填 | 消息数组，至少包含一条 `role=user`。`role` 支持 `system` / `user` / `assistant` / `tool`。 |
-| `stream` | boolean | `false` | `true` 时返回 SSE 流式片段。 |
-| `temperature` | number | 模型默认 | 采样温度，0–2。 |
-| `top_p` | number | 模型默认 | 核采样概率，0–1。 |
-| `max_tokens` | integer | 模型默认 | 单次输出最大 token；调用 Claude 系模型时建议显式设置。 |
-| `stop` | string \| string[] | 空 | 命中即停止生成。 |
-| `presence_penalty` | number | `0` | 重复主题惩罚，-2 到 2。 |
-| `frequency_penalty` | number | `0` | 重复词惩罚，-2 到 2。 |
-| `tools` | array | 空 | 工具调用定义，结构兼容 OpenAI Tool Calling。 |
-| `tool_choice` | string \| object | `auto` | 控制是否强制调用某个工具。 |
-| `response_format` | object | 空 | 请求 JSON 输出，例如 `{ "type": "json_object" }`。 |
-| `user` | string | 空 | 终端用户标识，用于审计与限流。 |
+| `model` | string | 是 | 在线模型 ID，例如 `gpt-6.3-astra`、`claude-sonnet-5-6`、`gemini-4-neon`、`deepseek-v4-pro`。 |
+| `messages` | array | 是 | 对话消息列表，`role` 支持 `system`、`user`、`assistant`、`tool`；支持多模态图片/文件内容块。 |
+| `stream` | boolean | 否 | 默认 `false`；设为 `true` 开启 SSE 流式推送。 |
+| `temperature` | number | 否 | 采样温度（0–2）。 |
+| `top_p` | number | 否 | 核采样概率（0–1）。 |
+| `max_tokens` | integer | 否 | 最大输出 token 数；通过本接口调用 Claude 系模型时建议显式指定。 |
+| `stop` | string \| string[] | 否 | 停止序列。 |
+| `tools` / `tool_choice` | array / string \| object | 否 | OpenAI 风格函数调用定义与触发策略。 |
+| `response_format` | object | 否 | 结构化输出约束，例如 `{"type": "json_object"}` 或 JSON Schema。 |
+| `group` | string | 否 | 可选；显式指定目标分组名（默认按密钥绑定分组自动路由）。 |
+| `user` | string | 否 | 业务侧终端用户标识，便于审计追踪。 |
 
-## 推荐模型
-
-| 场景 | 模型 |
-| --- | --- |
-| 通用对话 / 长文档 | `claude-sonnet-5`、`claude-opus-4-8`、`gpt-5.5` |
-| 复杂推理 / 编码 | `claude-opus-4-8`、`kimi-k2.7-code`、`gpt-5.6-terra` |
-| 中文与通用任务 | `qwen3.7-max`、`glm-5.2`、`MiniMax-M3` |
-| 低成本批量 | `claude-haiku-4-5`、`gpt-5.4-mini`、`deepseek-v4-flash` |
-| 多模态视觉 | `gpt-image-2`（图片生成专用）；视觉对话能力随模型而定，请先看 `/v1/models` 的 `input_modalities`。 |
-
-## 用 OpenAI SDK 调用
-
-Python：
-
-```python
-from openai import OpenAI
-
-client = OpenAI(
-    api_key="sk-...",
-    base_url="https://api-direct.dimilinks.com/v1",
-)
-
-response = client.chat.completions.create(
-    model="claude-sonnet-5",
-    messages=[
-        {"role": "system", "content": "你是一位严谨的中文助手。"},
-        {"role": "user", "content": "解释下傅里叶变换。"},
-    ],
-    max_tokens=1024,
-)
-
-print(response.choices[0].message.content)
-```
-
-Node.js：
-
-```ts
-import OpenAI from 'openai'
-
-const client = new OpenAI({
-  apiKey: process.env.DIMILINKS_API_KEY,
-  baseURL: 'https://api-direct.dimilinks.com/v1',
-})
-
-const response = await client.chat.completions.create({
-  model: 'gpt-5.5',
-  messages: [{ role: 'user', content: '你好' }],
-})
-```
-
-## 工具调用 (Tool calling)
+## 工具调用（Tool Calling）
 
 ```bash
 curl "https://api-direct.dimilinks.com/v1/chat/completions" \
   -H "Authorization: Bearer $DIMILINKS_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-sonnet-5",
+    "model": "gpt-6.3-astra",
     "messages": [
-      {"role": "user", "content": "帮我查 Tokyo 现在的天气"}
+      {"role": "user", "content": "帮我查询东京当前的天气"}
     ],
     "tools": [
       {
         "type": "function",
         "function": {
           "name": "get_weather",
-          "description": "查询某个城市的当前天气",
+          "description": "查询指定城市当前天气",
           "parameters": {
             "type": "object",
-            "properties": {
-              "city": {"type": "string"}
-            },
+            "properties": { "city": { "type": "string" } },
             "required": ["city"]
           }
         }
@@ -178,8 +120,50 @@ curl "https://api-direct.dimilinks.com/v1/chat/completions" \
   }'
 ```
 
-模型返回 `tool_calls` 后，再把工具执行结果以 `role=tool` 的消息放回 `messages` 继续调用即可。
+当模型返回 `tool_calls` 时，执行对应函数后以 `role: "tool"` 将结果附加回 `messages` 继续下一轮请求即可。
 
-## 错误处理
+## 官方 SDK 示例
 
-请求失败时返回 OpenAI 风格的 `error` 包装，详见 [Errors](/api-reference/errors)。流式请求中如果上游断开，最后一个事件可能不是 `[DONE]`，建议把「连接断开」也当作可重试错误。
+<Tabs>
+  <Tab title="Python">
+    ```python
+    import os
+    from openai import OpenAI
+
+    client = OpenAI(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        base_url="https://api-direct.dimilinks.com/v1",
+    )
+
+    resp = client.chat.completions.create(
+        model="gpt-6.3-astra",
+        messages=[{"role": "user", "content": "用三点总结零停机蓝绿发布的核心要求。"}],
+        max_tokens=1024,
+    )
+    print(resp.choices[0].message.content)
+    ```
+  </Tab>
+  <Tab title="Node.js / TypeScript">
+    ```ts
+    import OpenAI from 'openai'
+
+    const client = new OpenAI({
+      apiKey: process.env.DIMILINKS_API_KEY,
+      baseURL: 'https://api-direct.dimilinks.com/v1',
+    })
+
+    const resp = await client.chat.completions.create({
+      model: 'gpt-6.3-astra',
+      messages: [{ role: 'user', content: '用三点总结零停机蓝绿发布的核心要求。' }],
+      max_tokens: 1024,
+    })
+    console.log(resp.choices[0].message.content)
+    ```
+  </Tab>
+</Tabs>
+
+## 选型提示
+
+- 调用 Claude 系列并需要原生 Prompt Caching / 思考模式时，推荐使用 [Anthropic Messages](/api-reference/messages/create)。
+- 调用 Gemini 系列并需要原生多模态与 SDK 特性时，推荐使用 [Gemini 原生对话](/api-reference/gemini/generate-content)。
+- 流式连接如在收到 `data: [DONE]` 前异常断开，建议视为可重试错误；详见 [Errors](/api-reference/errors)。

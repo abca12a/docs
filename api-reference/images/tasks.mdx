@@ -1,0 +1,97 @@
+---
+title: "查询异步图像任务（Tasks）"
+description: "通过 GET /v1/tasks/{task_id} 轮询异步生图任务进度，并正确处理 https://lmage2.dimilinks.com/p/img/* 24 小时签名直链。"
+openapi: "GET /v1/tasks/{task_id}"
+icon: "bars-progress"
+---
+
+提交异步图像生成请求后，使用接口返回的公开 `task_id`（前缀为 `task_`）轮询任务状态，直到进入终态 `SUCCESS` 或 `FAILURE`。
+
+## 请求地址
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/tasks/task_xxx" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY"
+```
+
+建议每 **3–5 秒** 轮询一次（4K / 8K 任务可适当放宽至 5–10 秒）。
+
+## 响应示例
+
+<Tabs>
+  <Tab title="进行中（IN_PROGRESS）">
+    ```json
+    {
+      "task_id": "task_xxx",
+      "status": "IN_PROGRESS",
+      "progress": "50%",
+      "fail_reason": "",
+      "created_at": 1798080000,
+      "finished_at": 0,
+      "data": {
+        "task_id": "task_xxx",
+        "status": "in_progress",
+        "data": []
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="已完成（SUCCESS）">
+    ```json
+    {
+      "task_id": "task_xxx",
+      "status": "SUCCESS",
+      "progress": "100%",
+      "fail_reason": "",
+      "created_at": 1798080000,
+      "finished_at": 1798080060,
+      "data": {
+        "created": 1798080000,
+        "task_id": "task_xxx",
+        "status": "success",
+        "data": [
+          {
+            "url": "https://lmage2.dimilinks.com/p/img/img_xxx/0?exp=1798166400000&sig=...",
+            "file_id": "file_xxx"
+          }
+        ]
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="已失败（FAILURE）">
+    ```json
+    {
+      "task_id": "task_xxx",
+      "status": "FAILURE",
+      "progress": "100%",
+      "fail_reason": "service_unavailable",
+      "created_at": 1798080000,
+      "finished_at": 1798080045
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## 任务状态流转
+
+| 状态值 | 含义 | 客户端建议 |
+| --- | --- | --- |
+| `NOT_START` / `SUBMITTED` / `QUEUED` | 已受理，排队等待执行 | 继续轮询 |
+| `IN_PROGRESS` | 正在生成图片 | 继续轮询，可展示 `progress` |
+| `SUCCESS` | 生成完成 | 读取 `data.data[].url` 展示或转存 |
+| `FAILURE` | 生成失败（系统自动退还预扣费用） | 展示 `fail_reason`，允许用户修改提示词或重试 |
+
+## 图片签名链接规则（必读）
+
+任务成功后，图片数组位于响应体的 **`data.data[]`**（每项包含 `url`）：
+
+<Warning>
+  **注意域名拼写：首字母是小写 `l`（`lmage2.dimilinks.com`），不是 `i`（`image2`）！**
+  手写前缀补全时务必核对为 `https://lmage2.dimilinks.com`。
+</Warning>
+
+- **相对路径补全**：若 `url` 以 `/p/img/` 开头，请拼接 `https://lmage2.dimilinks.com` 前缀形成完整地址。
+- **免 Bearer 访问**：签名直链形如 `https://lmage2.dimilinks.com/p/img/{id}/{idx}?exp=...&sig=...`，自带过期时间与防篡改签名，**不需要**附加 `Authorization: Bearer` 请求头。
+- **24 小时有效期**：签名链接有效期约 **24 小时**。如果需要长期保存成图，请在任务完成后及时下载并转存到你自己的对象存储。
+- **区分任务 ID 与图片资源 ID**：轮询只能使用提交接口返回的 `task_xxx` 公开任务 ID，不要截取图片 URL 路径里的 `img_xxx` 来调用查询接口，也不要调用旧路径 `/v1/images/tasks/{task_id}`。

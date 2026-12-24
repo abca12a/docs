@@ -1,192 +1,149 @@
 ---
-title: "Model groups & pricing"
-description: "DimiLinks 模型按分组开放，分组直接决定计费倍率。"
+title: "分组与计费规则（Groups & Pricing）"
+description: "通过 GET /api/pricing 获取 DimiLinks 全部 9 个现网分组、倍率、结构化阶梯计费表达式、生图分辨率画质与参考图价格。"
+openapi: "GET /api/pricing"
 icon: "scale-balanced"
 ---
 
-DimiLinks 上不同模型属于不同分组，分组直接决定最终费用。调用前的硬约束：
+DimiLinks 上的每个模型都归属于一个或多个**分组**，分组决定两件事：**路由可达性**（API Key 必须具备目标模型所属的至少一个分组）与**最终结算倍率**（`group_ratio`）。
 
-- 同一个模型只在固定的若干分组里开放。例如 `claude-opus-4-8` 只在 Claude 分组里能调，不存在「default 分组也能跑 Claude」。
-- 你的 API Key 自身有「可用分组」字段，必须与目标模型的可用分组有交集，调用才会通过。
-- 同一段提示词在不同模型 / 不同分组之间费用不能线性外推：我们按「官方价 × 模型倍率 × 分组倍率」结算，组合差异可能达到几十倍。
+<Warning>
+  不要把价格或分组名硬编码为永久常量。请把公开无鉴权接口 `GET https://api-direct.dimilinks.com/api/pricing` 作为运行时事实源，并采用 **10–30 分钟 TTL 定时刷新**（不要单靠 `pricing_version` 永久缓存）。
+</Warning>
 
-> 不要硬编码倍率，分组与价格随时可能调整。请把 `GET /api/pricing` 的返回结果作为运行时事实源。
+## 现网 9 个分组与倍率
 
-## 权威接口
+下表为 `GET /api/pricing` 返回的现网分组（核验日期：2026-12-24）。**特别注意标有「双空格」的两个分组名**：
+
+| 分组名（原样字符串） | 倍率（`group_ratio`） | 默认自动分组 | 定位与覆盖模型 |
+| --- | ---: | --- | --- |
+| `Open ai 特价 pro 不降智` | `0.3` | **是**（`auto_groups`） | 主力推荐 · GPT-6.3 / 6.2 / 6.1 / 6 / 5.6 全系（8 款） |
+| `Open ai 特价` | `0.1` | 否 | 经济档 · GPT-6.3 / 6.2 / 6.1 / 6 / 5.6 高性价比线路（6 款） |
+| `Open ai  UltraFast` *(双空格)* | `0.45` | 否 | 极速档 · GPT-6.3 / 6.2 8 倍速高吞吐线路（3 款） |
+| `Claude Code  MAX` *(双空格)* | `1.15` | 否 | Claude 全系 · Sonnet / Opus 5.6、5.5、5、4.x 与 Fable（14 款） |
+| `Gemini` | `0.5` | 否 | Gemini 全系 · Gemini 4 Neon / Carbon / Hydrogen 与 3.8 Flash（4 款） |
+| `国模 特价` | `0.2` | 否 | 国产模型特价 · DeepSeek / GLM / Kimi / Qwen / MiniMax（10 款） |
+| `生图` | `1` | 否 | 全部 14 款生图模型（GPT-Image 2/2.5/2.6 与 Nano Banana 系列） |
+| `Seedance 特价` | `1` | 否 | Seedance 2.0 / 2.5 视频线路（按秒与按次共 7 款） |
+| `Wan 特价` | `1` | 否 | Wan 3.0 / HappyWan 按秒视频线路（480p–1080p，共 6 款） |
+
+<Warning>
+  **双空格提醒**：`Claude Code  MAX`（`Code` 与 `MAX` 之间为 **2 个空格**）与 `Open ai  UltraFast`（`ai` 与 `UltraFast` 之间为 **2 个空格**）。如果手动在请求体传 `group` 时只写了 1 个空格，网关会直接返回 `403 model_not_allowed`。
+</Warning>
+
+## 权威接口：`GET /api/pricing`
 
 ```bash
-curl https://api-direct.dimilinks.com/api/pricing
+curl "https://api-direct.dimilinks.com/api/pricing"
 ```
 
-该接口无需登录即可访问，返回当前线上的全部分组、可用分组说明、模型清单和倍率：
+返回结构示例（节选）：
 
 ```json
 {
   "success": true,
   "pricing_version": "a42d372ccf0b5dd13ecf71203521f9d2",
+  "auto_groups": ["Open ai 特价 pro 不降智"],
   "group_ratio": {
-    "default": 1,
-    "open ai 特价": 0.5,
-    "claude 特价": 0.3,
-    "claude-max": 0.8,
-    "gpt-image-2": 1
+    "Claude Code  MAX": 1.15,
+    "Gemini": 0.5,
+    "Open ai  UltraFast": 0.45,
+    "Open ai 特价": 0.1,
+    "Open ai 特价 pro 不降智": 0.3,
+    "Seedance 特价": 1,
+    "Wan 特价": 1,
+    "国模 特价": 0.2,
+    "生图": 1
   },
   "usable_group": {
-    "default": "",
-    "open ai 特价": "open ai 自有号池",
-    "claude 特价": "claude 自有号池",
-    "claude-max": "claude 满血渠道",
-    "gpt-image-2": ""
+    "Open ai 特价 pro 不降智": "主力推荐 · GPT-6.3/6.2 原生高智不降智，双站热备",
+    "Gemini": "Gemini 全系 · 支持 Gemini 4 Neon / Carbon / Hydrogen 与 3.8 Flash"
   },
-  "auto_groups": [],
   "supported_endpoint": {
-    "openai":      { "path": "/v1/chat/completions",   "method": "POST" },
-    "anthropic":   { "path": "/v1/messages",           "method": "POST" },
-    "image_generation": { "path": "/v1/images/generations", "method": "POST" },
-    "image_edits": { "path": "/v1/images/edits", "method": "POST" }
+    "anthropic": { "path": "/v1/messages", "method": "POST" },
+    "gemini": { "path": "/v1beta/models/{model}:generateContent", "method": "POST" },
+    "image-generation": { "path": "/v1/images/generations", "method": "POST" },
+    "openai": { "path": "/v1/chat/completions", "method": "POST" }
   },
+  "vendors": [
+    { "id": 1, "name": "OpenAI", "icon": "OpenAI" },
+    { "id": 3, "name": "Anthropic", "icon": "Claude.Color" },
+    { "id": 4, "name": "Google", "icon": "Gemini.Color" }
+  ],
   "data": [
     {
-      "model_name": "gpt-5.5",
-      "enable_groups": ["open ai 特价", "default"],
-      "model_ratio": 2.5,
-      "completion_ratio": 6,
-      "cache_ratio": 0.1,
+      "model_name": "gpt-6.3-astra",
+      "enable_groups": ["Open ai 特价", "Open ai  UltraFast", "Open ai 特价 pro 不降智"],
+      "supported_endpoint_types": ["openai"],
       "quota_type": 0,
-      "model_price": 0,
-      "supported_endpoint_types": ["openai"]
-    },
-    {
-      "model_name": "claude-opus-4-8",
-      "enable_groups": ["claude 特价", "claude-max"],
-      "model_ratio": 2.5,
+      "model_ratio": 4,
       "completion_ratio": 5,
-      "cache_ratio": 0.1,
-      "quota_type": 0,
-      "model_price": 0,
-      "supported_endpoint_types": ["anthropic", "openai"]
-    },
-    {
-      "model_name": "gpt-image-2",
-      "enable_groups": ["gpt-image-2", "default"],
-      "model_ratio": 0,
-      "completion_ratio": 0,
-      "cache_ratio": null,
-      "quota_type": 1,
-      "model_price": 0.08,
-      "resolution_options": [
-        { "resolution": "1k", "model_price": 0.08, "max_n": 1 },
-        { "resolution": "2k", "model_price": 0.15, "max_n": 4 },
-        { "resolution": "4k", "model_price": 0.30, "max_n": 4 }
-      ],
-      "supported_endpoint_types": ["image_generation", "image_edits"]
+      "create_cache_ratio": 1.25,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "len < 272000 ? tier(\"standard\", p * 8 + c * 40 + cr * 0.4 + cc * 10) : tier(\"long_context\", p * 16 + c * 60 + cr * 0.8 + cc * 20)",
+      "tags": "Reasoning,Tools,Files,Vision"
     }
   ]
 }
 ```
 
-## 字段含义
+## 响应字段详解
 
-| 字段 | 含义 |
+### 顶层字段
+
+| 字段 | 说明 |
 | --- | --- |
-| `group_ratio` | 当前所有分组的倍率字典，唯一权威来源 |
-| `usable_group` | 分组的对外说明文案，可用于文档 / UI 展示 |
-| `auto_groups` | 后端「自动分组」白名单；只有命中此处的分组才允许通过自动选择落到具体模型上 |
-| `data[].enable_groups` | 该模型支持的分组列表，调用必须命中其中之一 |
-| `data[].model_ratio` | 输入 token 倍率（相对官方基准） |
-| `data[].completion_ratio` | 输出 token 倍率（相对 `model_ratio` 的乘数） |
-| `data[].cache_ratio` | 缓存命中部分的倍率，`null` 表示该模型不区分缓存 |
-| `data[].quota_type` | `0` 按 token 计费，`1` 按次计费 |
-| `data[].model_price` | `quota_type=1` 时的单次价格 |
-| `pricing_version` | 计费快照版本；用于客户端缓存键，发生变化时需要重新拉取 |
+| `group_ratio` | 各分组名称到计费倍率的映射字典。 |
+| `usable_group` | 各分组面向开发者的定位说明文案。 |
+| `auto_groups` | 自动分组白名单，当前为 `["Open ai 特价 pro 不降智"]`。 |
+| `supported_endpoint` | 端点键名到 HTTP 方法与路径的映射，现网包含 4 个精确键：`anthropic`、`gemini`、`image-generation`（注意连字符）、`openai`。 |
+| `vendors` | 模型提供方元数据数组（`id`、`name`、`icon`），与 `data[].vendor_id` 对应。 |
+| `pricing_version` | 版本标识字段。**注意**：模型或价格更新后该值可能不变，请勿单靠此字段做永久缓存键，务必结合 TTL 或响应内容哈希刷新。 |
 
-## 调用方如何选分组
+### 模型条目字段（`data[]`）
 
-请求里有两种选分组的方式：
+| 字段 | 说明 |
+| --- | --- |
+| `model_name` | 调用接口时传入的精确模型 ID。 |
+| `enable_groups` | 允许调用该模型的分组数组。 |
+| `supported_endpoint_types` | 该模型支持的端点键数组（引用 `supported_endpoint` 中的键名）。 |
+| `quota_type` | `0` 表示按量/表达式计费，`1` 表示按次/分档固定价计费。 |
+| `model_ratio` / `completion_ratio` | 标准按 token 计费时的输入倍率与输出乘数。 |
+| `cache_ratio` / `create_cache_ratio` | 缓存读取倍率与缓存写入倍率（例如 `1.25` 表示缓存写入为输入单价的 1.25×）。 |
+| `billing_mode` / `billing_expr` | 结构化阶梯计费模式（如 `tiered_expr`）与真实计费表达式：覆盖长上下文阶梯（如 272K / 100K）、工作日峰谷时段（如 DeepSeek V4/V4.1）以及视频按秒单价（如 `u("seconds") * 0.65`）。 |
+| `billing_usage_schema` | 表达式所消费用量变量的声明结构（配置时下发）。 |
+| `resolution_options` | 图像模型支持的分辨率与画质价格表，条目含 `resolution`、`model_price` 以及可选的 `quality`（`low`/`medium`/`high`/`xhigh`/`max`/`auto`）。 |
+| `reference_image_price` | 图像模型携带参考图时的额外单价（元/张）；例如 `gpt-image-2.5` / `2.6` 为 `0.06` 元/张，`gemini-nano-banana-3` 为 `0.02` 元/张；未返回该字段表示参考图不额外收费。 |
+| `request_parameters` | 视频等任务类模型的动态表单与参数约束（时长 `seconds`、分辨率 `resolution`、画幅 `ratio`、音频开关 `generate_audio` 及参考素材上限）。 |
+| `alias_of` | 当模型作为别名配置时下发的声明信息。 |
 
-1. **不传 `group`（推荐）**：后端取「API Key 可用分组 ∩ 模型 `enable_groups`」，再按 `auto_groups` 与内部优先级选一个。这是默认链路，对绝大多数调用方来说够用。
-2. **显式传 `group`**：在请求体里加 `"group": "claude 特价"` 等。前提是该分组同时存在于 API Key 可用分组与模型 `enable_groups` 中，否则会返回 `403 model_not_allowed`。
+## 四种计费模式说明
+
+1. **标准按 Token 计费**（`quota_type = 0`，无 `billing_mode`）：
+   - `费用 = (输入 token × model_ratio + 输出 token × model_ratio × completion_ratio + 缓存项) × group_ratio`
+2. **阶梯 / 时段表达式计费**（`billing_mode = "tiered_expr"`）：
+   - **长上下文阶梯**：例如 GPT-6.3/6.2 系列以 `272,000` token 为分界，`claude-haiku-5-5` 以 `100,000` token 为分界（并支持 `cc1h` 1 小时缓存写入单价）。
+   - **工作日峰谷计费**：例如 `deepseek-v4-pro` 与 `deepseek-v4.1-flash` 系列按 `Asia/Shanghai` 工作日 09:00–12:00 与 14:00–18:00 区分峰谷价。
+   - **视频按秒计费**：`Seedance 特价`（按秒款）与 `Wan 特价` 通过 `u("seconds") * 单价` 按生成秒数结算，且 `Wan 特价` 明确**参考视频不额外收费**。
+3. **图像按分辨率 × 画质 + 参考图计费**（`quota_type = 1`，`生图` 分组）：
+   - 按 `resolution_options` 中匹配的 `(resolution, quality)` 单价 × 实际出图张数 `n`，再加上 `参考图张数 × reference_image_price`（若该模型收取参考图费）。
+4. **视频按次固定价计费**（`quota_type = 1`，如 `seedance-2.0-fast-720p`、`seedance-2.0-720p-9x16`、`seedance-2.5-720p-call`）：
+   - 每次生成按 `model_price` 固定计费。
+
+## 请求中如何选择分组
+
+1. **不传 `group`（推荐）**：网关自动取「API Key 绑定分组 ∩ 模型 `enable_groups`」，简洁且不容易写错双空格。
+2. **显式传 `group`**：仅当一把密钥拥有多个分组且你需要强制指定某条费率线路时，在请求体中添加 `"group": "<精确分组名>"`：
 
 ```bash
-curl https://api-direct.dimilinks.com/v1/chat/completions \
+curl "https://api-direct.dimilinks.com/v1/chat/completions" \
   -H "Authorization: Bearer $DIMILINKS_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-opus-4-8",
-    "messages": [{"role": "user", "content": "你好"}],
-    "group": "claude 特价"
+    "model": "gpt-6.3-astra",
+    "group": "Open ai  UltraFast",
+    "messages": [{"role": "user", "content": "你好"}]
   }'
 ```
 
-只有当一把 API Key 同时具备多个目标分组、且业务上需要稳定走某一个时，才需要显式指定 `group`。
-
-## 计费公式
-
-按 token 计费的模型（`quota_type = 0`）：
-
-```text
-input_cost  = input_tokens         × model_ratio                    × group_ratio
-output_cost = output_tokens        × model_ratio × completion_ratio × group_ratio
-cached_cost = cached_input_tokens  × model_ratio × cache_ratio      × group_ratio   (cache_ratio 不为 null 时启用)
-total_cost  = input_cost + output_cost + cached_cost
-```
-
-按次计费的模型（`quota_type = 1`）：
-
-```text
-total_cost = model_price × group_ratio × n
-```
-
-`n` 为本次任务实际产出的图片 / 视频张数（图片接口里就是请求体中的 `n`）。
-
-## 估算示例
-
-**`claude-opus-4-8` 在 `claude 特价` 分组**，输入 1k token、输出 500 token：
-
-- `model_ratio = 2.5`，`completion_ratio = 5`，`group_ratio = 0.3`
-- `input  = 1000 × 2.5     × 0.3 = 750`
-- `output = 500  × 2.5 × 5 × 0.3 = 1875`
-- `total ≈ 2625`（系统内部 quota，按账户 `quota_per_unit` 折算成显示货币）
-
-**`gpt-5.5` 在 `default` 与 `open ai 特价` 分组对比**：
-
-- `default`：`group_ratio = 1`，按 `model_ratio 2.5` × `completion_ratio 6` 全额结算。
-- `open ai 特价`：`group_ratio = 0.5`，最终费用是 `default` 分组的一半。
-
-**`gpt-image-2` 异步出 1 张 2K 图片**：
-
-- 2K 档 `model_price = 0.15`，`group_ratio` 取 `gpt-image-2 = 1` 或 `default = 1`，单次费用 `0.15`。1K / 4K 档分别读取 `resolution_options`，不要套用 2K 价格。
-
-## 视频计费：两个分组，两种规则
-
-视频能力分成两个分组，计费方式不同。调用前请确认模型属于哪个分组，分组差异见 [视频分组与计费规则](/api-reference/videos/groups)。
-
-### `seedance/h3` 分组：按秒计费（tiered_expr）
-
-`minimax-h3`、`seedance 2.0`、`seedance 2.5` 走按秒计费：费用 = 每秒单价 × 秒数，分辨率决定每秒单价（分组倍率 `seedance/h3 = 1`）。模型在 `/api/pricing` 的返回里带 `billing_mode: "tiered_expr"` 与 `billing_expr`，表达式声明了各分辨率档位的每秒单价：
-
-| 模型 | 480p | 720p | 1080p |
-| --- | ---: | ---: | ---: |
-| `minimax-h3` | ¥0.16/秒 | ¥0.24/秒 | ¥0.70/秒 |
-| `seedance 2.0` | ¥0.60/秒 | ¥1.00/秒 | ¥1.80/秒 |
-| `seedance 2.5` | ¥0.70/秒 | ¥1.30/秒 | 不支持 |
-
-### `doubao seedance` 分组：按 token 计费
-
-`doubao-seedance-2-0-260128`、`doubao-seedance-2-0-fast-260128`、`doubao-seedance-2-0-mini-260615`、`doubao-seedance-2-5-260628` 走按 token 计费（`quota_type = 0`），**只支持 720p**；分组倍率 `doubao seedance = 0.7`，即在官方基准价基础上打 7 折。token 消耗与「时长 × 分辨率」相关，费用按通用 token 公式结算。
-
-## 图片按分辨率档位计费
-
-| 模型 | 1k | 2k | 4k |
-| --- | ---: | ---: | ---: |
-| `gpt-image-2` | ¥0.08/张 | ¥0.15/张 | ¥0.30/张 |
-| `nano-banana-pro` | ¥0.12/张 | ¥0.18/张 | ¥0.195/张 |
-
-`gpt-image-2.5-flare` / `gpt-image-2.5-sunburst` 按 token 倍率计费（输入 37.5×、输出 2×），实际费用与图片尺寸相关。
-
-## 工程化建议
-
-- 启动时拉一次 `GET /api/pricing`，按模型建立 `model_name → { enable_groups, model_ratio, completion_ratio, cache_ratio, quota_type, model_price }` 的索引；用 `pricing_version` 做缓存键。
-- 在 UI 上展示某模型可用分组时，直接读 `data[].enable_groups` 与 `usable_group` 文案，不要自己维护一份硬编码映射。
-- 估算费用时务必同时考虑 `model_ratio`、`completion_ratio`、`cache_ratio`、`group_ratio` 四项，缺一项都会算偏。
-- 看到 `403 model_not_allowed`：先检查 API Key 可用分组是否覆盖了目标模型的 `enable_groups`；临时绕过的方式是把 `group` 显式指向当前 Key 实际拥有的那个分组。
+查看全部 63 款模型的完整价格表与能力矩阵，请前往 [模型与定价总览](/models/overview)。

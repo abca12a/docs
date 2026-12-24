@@ -1,0 +1,149 @@
+---
+title: "Gemini 原生对话（/v1beta）"
+description: "通过 POST /v1beta/models/{model}:generateContent 使用 Gemini 原生协议调用 Gemini 4 Neon / Carbon / Hydrogen 与 3.8 Flash。"
+openapi: "POST /v1beta/models/{model}:generateContent"
+icon: "gem"
+---
+
+DimiLinks 现已完整开放 Gemini 原生 `/v1beta` 协议入口，全面支持 `Gemini` 分组下的 `gemini-4-neon`、`gemini-4-carbon`、`gemini-4-hydrogen` 与 `gemini-3.8-flash`。你可以直接使用 Google 官方 GenAI SDK 或 Gemini CLI 接入，也可以通过 [OpenAI 兼容对话](/api-reference/chat/completions) 调用同一批模型。
+
+## 请求地址与鉴权
+
+```http
+POST https://api-direct.dimilinks.com/v1beta/models/{model}:generateContent
+Content-Type: application/json
+x-goog-api-key: <DIMILINKS_API_KEY>
+```
+
+鉴权支持以下三种方式（推荐使用请求头）：
+- `x-goog-api-key: <DIMILINKS_API_KEY>`（Google SDK 默认）
+- `Authorization: Bearer <DIMILINKS_API_KEY>`
+- `?key=<DIMILINKS_API_KEY>`（兼容查询参数，不建议在生产环境日志暴露）
+
+## 同步生成示例
+
+```bash
+curl "https://api-direct.dimilinks.com/v1beta/models/gemini-4-neon:generateContent" \
+  -H "x-goog-api-key: $DIMILINKS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "systemInstruction": {
+      "parts": [{"text": "你是一位简洁的技术文档专家。"}]
+    },
+    "contents": [
+      {
+        "role": "user",
+        "parts": [{"text": "用两句话解释什么是连接池。"}]
+      }
+    ],
+    "generationConfig": {
+      "temperature": 0.4,
+      "maxOutputTokens": 512
+    }
+  }'
+```
+
+响应示例（节选）：
+
+```json
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "连接池是在应用启动或运行期预先创建并复用一组网络或数据库连接的容器。它通过避免频繁建连与断连的握手开销，显著降低延迟并限制并发连接上限。"
+          }
+        ]
+      },
+      "finishReason": "STOP"
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 24,
+    "candidatesTokenCount": 52,
+    "totalTokenCount": 76
+  }
+}
+```
+
+## 流式输出（`:streamGenerateContent`）
+
+将路径末尾动作改为 `:streamGenerateContent?alt=sse` 即可启用 SSE 流式返回：
+
+```bash
+curl "https://api-direct.dimilinks.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse" \
+  -H "x-goog-api-key: $DIMILINKS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -N \
+  -d '{
+    "contents": [
+      {
+        "role": "user",
+        "parts": [{"text": "写一首关于星际航行的四行诗"}]
+      }
+    ]
+  }'
+```
+
+## 查询 Gemini 模型列表
+
+```bash
+curl "https://api-direct.dimilinks.com/v1beta/models" \
+  -H "x-goog-api-key: $DIMILINKS_API_KEY"
+```
+
+## 官方 Google GenAI SDK 示例
+
+<Tabs>
+  <Tab title="Python (google-genai)">
+    ```python
+    import os
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        http_options=types.HttpOptions(base_url="https://api-direct.dimilinks.com"),
+    )
+
+    resp = client.models.generate_content(
+        model="gemini-4-neon",
+        contents="用三点说明为什么推荐使用结构化日志。",
+    )
+    print(resp.text)
+    ```
+  </Tab>
+  <Tab title="Node.js (@google/genai)">
+    ```ts
+    import { GoogleGenAI } from '@google/genai'
+
+    const ai = new GoogleGenAI({
+      apiKey: process.env.DIMILINKS_API_KEY,
+      httpOptions: { baseUrl: 'https://api-direct.dimilinks.com' },
+    })
+
+    const resp = await ai.models.generateContent({
+      model: 'gemini-4-neon',
+      contents: '用三点说明为什么推荐使用结构化日志。',
+    })
+    console.log(resp.text)
+    ```
+  </Tab>
+</Tabs>
+
+## 在线 Gemini 模型速查
+
+| 模型 ID | 适用场景 | 所属分组 |
+| --- | --- | --- |
+| `gemini-4-neon` | 综合主力、代码与多模态理解 | `Gemini`（0.5×） |
+| `gemini-4-carbon` | 深度推理与高难度任务 | `Gemini`（0.5×） |
+| `gemini-4-hydrogen` | 均衡性价比日常调用 | `Gemini`（0.5×） |
+| `gemini-3.8-flash` | 极低延迟与高频轻量任务 | `Gemini`（0.5×） |
+
+## 已知协议边界
+
+<Warning>
+  **`:countTokens` 端点未实现**：请求 `POST /v1beta/models/{model}:countTokens` 会直接返回 HTTP `404`（网关不会将其误转成计费对话）。如需估算上下文长度，请在本地做近似估算，或直接读取正式响应中的 `usageMetadata`。
+</Warning>
