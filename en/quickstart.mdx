@@ -1,110 +1,148 @@
 ---
 title: "Quickstart"
-description: "Make your first Claude chat request in five minutes."
+description: "Authenticate in 30 seconds and send your first DimiLinks API chat request using curl, Python, or Node.js."
 icon: "rocket"
 ---
 
-This page uses a single `chat/completions` request as a minimal example. Image and video generation use different endpoints; after completing this chat request, follow the links at the end of the page to integrate them.
+This guide walks you through creating an API key, verifying its group, and making your first chat request (including SSE streaming). Always call the API from your backend server or a trusted local environment—never expose API keys in browser frontend code or publicly distributed client bundles.
 
-## 1. Prepare an API key
+<Steps>
+  <Step title="Create an API key and confirm its group">
+    Go to [DimiLinks Console · API Keys](https://dimilinks.com/console/token), create a new key, and export it as a local environment variable:
 
-Create a Bearer key in the console and save it as an environment variable. Send every request from your server; never place the key in browser code or a client application bundle.
+    ```bash
+    export DIMILINKS_API_KEY="sk-..."
+    ```
 
-```bash
-export DIMILINKS_API_KEY="sk-..."
-```
+    <Note>
+      **Check the group before picking a model**: DimiLinks exposes models by group. For example, `gpt-6.3-astra` belongs to `Open ai 特价 pro 不降智` (the default auto group), `Open ai 特价`, and `Open ai  UltraFast`; `claude-sonnet-5-6` belongs to `Claude Code  MAX`; `gemini-4-neon` belongs to `Gemini`; and Chinese foundation models belong to `国模 特价`. See [Groups & Pricing](/en/api-reference/groups-and-pricing) for details.
+    </Note>
+  </Step>
 
-```http
-Authorization: Bearer <DIMILINKS_API_KEY>
-Content-Type: application/json
-```
+  <Step title="Make your first chat request (OpenAI-compatible)">
+    Use `https://api-direct.dimilinks.com/v1` as your Base URL to call leading text models (the example below uses `gpt-6.3-astra`; you can also switch to `claude-sonnet-5-6`, `gemini-4-neon`, or `deepseek-v4-pro` depending on your key's group):
 
-## 2. Start a Claude chat through the OpenAI-compatible endpoint
+    <Tabs>
+      <Tab title="curl">
+        ```bash
+        curl "https://api-direct.dimilinks.com/v1/chat/completions" \
+          -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{
+            "model": "gpt-6.3-astra",
+            "messages": [
+              {"role": "system", "content": "You are a concise technical assistant."},
+              {"role": "user", "content": "Explain quantum tunneling in one sentence."}
+            ]
+          }'
+        ```
+      </Tab>
+      <Tab title="Python">
+        ```python
+        import os
+        from openai import OpenAI
 
-```bash
-curl "https://api-direct.dimilinks.com/v1/chat/completions" \
-  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "claude-sonnet-5",
-    "messages": [
-      {"role": "system", "content": "You are a concise assistant."},
-      {"role": "user", "content": "Explain Pluto in one sentence."}
-    ]
-  }'
-```
+        client = OpenAI(
+            api_key=os.environ["DIMILINKS_API_KEY"],
+            base_url="https://api-direct.dimilinks.com/v1",
+        )
 
-Response (abridged):
+        resp = client.chat.completions.create(
+            model="gpt-6.3-astra",
+            messages=[
+                {"role": "system", "content": "You are a concise technical assistant."},
+                {"role": "user", "content": "Explain quantum tunneling in one sentence."},
+            ],
+        )
 
-```json
-{
-  "id": "chatcmpl_xxx",
-  "object": "chat.completion",
-  "model": "claude-sonnet-5",
-  "choices": [
+        print(resp.choices[0].message.content)
+        ```
+      </Tab>
+      <Tab title="Node.js">
+        ```ts
+        import OpenAI from 'openai'
+
+        const client = new OpenAI({
+          apiKey: process.env.DIMILINKS_API_KEY,
+          baseURL: 'https://api-direct.dimilinks.com/v1',
+        })
+
+        const resp = await client.chat.completions.create({
+          model: 'gpt-6.3-astra',
+          messages: [
+            { role: 'system', content: 'You are a concise technical assistant.' },
+            { role: 'user', content: 'Explain quantum tunneling in one sentence.' },
+          ],
+        })
+
+        console.log(resp.choices[0].message.content)
+        ```
+      </Tab>
+    </Tabs>
+
+    Example response (excerpt):
+
+    ```json
     {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": "Pluto is a dwarf planet at the outer edge of the Solar System that was once classified as the ninth planet."
-      },
-      "finish_reason": "stop"
+      "id": "chatcmpl_xxx",
+      "object": "chat.completion",
+      "model": "gpt-6.3-astra",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Quantum tunneling is the phenomenon where a microscopic particle passes directly through a potential energy barrier even when its energy is lower than the barrier height."
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 34,
+        "completion_tokens": 38,
+        "total_tokens": 72
+      }
     }
-  ],
-  "usage": {
-    "prompt_tokens": 32,
-    "completion_tokens": 24,
-    "total_tokens": 56
-  }
-}
-```
+    ```
+  </Step>
 
-Change `model` to `gpt-5.5`, `gpt-5.6-terra`, `qwen3.7-max`, or another available text model to call it with the same key.
+  <Step title="Enable streaming output (SSE)">
+    Add `"stream": true` to the request body to receive incremental chunks over `text/event-stream`, terminated by `data: [DONE]`:
 
-## 3. Use the native Anthropic protocol (recommended for the Claude SDK / Claude Code)
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/chat/completions" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -N \
+      -d '{
+        "model": "gpt-6.3-astra",
+        "stream": true,
+        "messages": [
+          {"role": "user", "content": "Write a four-line poem about a starry sky."}
+        ]
+      }'
+    ```
+  </Step>
 
-The complete request still goes to `/v1/messages` under the unified request URL. If you use the official Anthropic SDK or Claude Code, configure the client's `base_url` as `https://api-direct.dimilinks.com/` and let the client append `/v1/messages` automatically:
+  <Step title="Switch to native protocols as needed">
+    If you use the official Anthropic or Gemini SDKs, use their native endpoints to unlock full native features such as Prompt Caching, native Tool Use, and thinking mode:
 
-```bash
-curl "https://api-direct.dimilinks.com/v1/messages" \
-  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
-  -H "anthropic-version: 2023-06-01" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "claude-sonnet-5",
-    "max_tokens": 256,
-    "messages": [
-      {"role": "user", "content": "Hello"}
-    ]
-  }'
-```
+    - **Anthropic Messages** (requires a `Claude Code  MAX` group key): `POST https://api-direct.dimilinks.com/v1/messages` (set SDK `base_url` to `https://api-direct.dimilinks.com/`). See [Anthropic Messages](/en/api-reference/messages/create).
+    - **Gemini native `/v1beta`** (requires a `Gemini` group key): `POST https://api-direct.dimilinks.com/v1beta/models/gemini-4-neon:generateContent`. See [Gemini Native Chat](/en/api-reference/gemini/generate-content).
+  </Step>
+</Steps>
 
-See [Anthropic Messages](/en/api-reference/chat/anthropic-messages) for details.
+## Common First-Call Pitfalls
 
-## 4. Enable streaming
+| Symptom | Common Cause | Resolution |
+| --- | --- | --- |
+| `403 model_not_allowed` | The key's group does not include the target model, or a double space was omitted when passing `group` manually | Confirm your key's group in the console or copy the exact group string from `GET /api/pricing` |
+| `404` showing `/v1/v1/messages` | Anthropic SDK / Claude Code `base_url` mistakenly includes `/v1` | Change `base_url` to `https://api-direct.dimilinks.com/` |
+| `401 invalid_api_key` | Environment variable is not exported, key was truncated by quotes, or token is disabled | Run a minimal check with `curl https://api-direct.dimilinks.com/v1/models` |
 
-```bash
-curl "https://api-direct.dimilinks.com/v1/chat/completions" \
-  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "claude-sonnet-5",
-    "stream": true,
-    "messages": [
-      {"role": "user", "content": "Write a four-line poem about the deep sea."}
-    ]
-  }'
-```
+## Next Steps
 
-The server returns a sequence of incremental `data: {...}` events as `text/event-stream`, ending with `data: [DONE]`. See [Chat completions](/en/api-reference/chat/completions) for details.
-
-## 5. Next steps
-
-- List currently available models and select a recent model: [Model selection and updates](/en/api-reference/model-guide)
-- Connect Claude Code to Claude: [Claude Code](/en/api-reference/integrations/claude-code)
-- Connect Codex CLI to GPT: [Codex CLI](/en/api-reference/integrations/codex-cli)
-- Configure Cursor, Continue, Zed, Cherry Studio, and other IDEs: [VS Code and other IDEs](/en/api-reference/integrations/vscode-and-ides)
-- Import directly from the console into CC Switch or Cherry Studio: [One-click CC Switch / Cherry Studio import](/en/api-reference/integrations/ccswitch)
-- Submit an image task: [Create image generation](/en/api-reference/images/gpt-image-2/generation)
-- Submit a video task: [Create video generation](/en/api-reference/videos/grok-imagine-video/generation)
-- Retrieve task progress: [Retrieve image task](/en/api-reference/images/gpt-image-2/tasks)
+- Learn about periodic token quotas, IP allowlists, and all console features: [Console & Key Management](/en/guides/console-and-keys)
+- Connect Claude Code, Codex CLI, Gemini CLI, and IDEs: [One-Click Client Setup](/en/integrations/one-click-setup)
+- Browse all 63 active models and billing rules: [Models & Pricing Overview](/en/models/overview)
+- Generate 1K–8K images or videos: [Image Generation](/en/api-reference/images/generations) · [Video Generation](/en/api-reference/videos/generations)

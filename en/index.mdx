@@ -1,70 +1,70 @@
 ---
-title: "DimiLinks API Documentation"
-description: "For developers: build Claude and GPT text conversations, create images with gpt-image-2, and generate videos with grok-imagine-video."
+title: "DimiLinks Developer Documentation"
+description: "Unified API gateway for GPT-6.3, Claude 5.6, Gemini 4, leading Chinese foundation models, 1K–8K image generation, and Seedance / Wan video generation."
 icon: "sparkles"
 ---
 
-DimiLinks provides a unified API that follows familiar OpenAI and Anthropic conventions. A single Bearer key lets you call text models including Claude and GPT, submit `gpt-image-2` image tasks, and submit `grok-imagine-video` video tasks.
+DimiLinks provides a unified multimodal model API gateway with full compatibility for **OpenAI Chat Completions**, **Anthropic Messages**, and **Gemini native `/v1beta`** protocols, alongside 1K–8K image generation/editing and unified async video generation for Seedance and Wan. With an API key issued from the console, you can call the entire model lineup by group from your backend services or favorite AI coding tools.
 
 <Note>
-  We recommend using the asynchronous workflow for both image and video generation: submit a task, then poll the task endpoint for the result.
+  DimiLinks grants model access and billing multipliers by group. When creating a key, verify which group owns your target model to avoid `403 model_not_allowed` on your first call; you can fetch the live group and pricing catalog at any time via the public endpoint `GET https://api-direct.dimilinks.com/api/pricing`.
 </Note>
 
 <Columns cols={2}>
-  <Card title="Quickstart" icon="rocket" href="/en/quickstart">
-    Use one curl command to verify authentication and make your first chat request.
+  <Card title="5-Minute Quickstart" icon="rocket" href="/en/quickstart">
+    Make your first chat and streaming API call with curl, Python, or Node.js.
   </Card>
-  <Card title="Chat completions" icon="message" href="/en/api-reference/chat/completions">
-    Call GPT, Claude, and other text models through the OpenAI-compatible protocol.
+  <Card title="One-Click Client Setup" icon="plug" href="/en/integrations/one-click-setup">
+    Connect Claude Code, Codex CLI, Gemini CLI, and popular IDEs via Magpie, CC Switch, or Cherry Studio.
   </Card>
-  <Card title="Anthropic Messages" icon="brain" href="/en/api-reference/chat/anthropic-messages">
-    Use the native Anthropic protocol to call the full Claude model family.
+  <Card title="Models & Pricing Overview" icon="table-cells" href="/en/models/overview">
+    Browse all 63 active models, 9 group multipliers, 8K image generation, and per-second/per-call video pricing matrices.
   </Card>
-  <Card title="Text to image / gpt-image-2" icon="image" href="/en/api-reference/images/gpt-image-2/generation">
-    Generate and edit images at 1K, 2K, or 4K, with asynchronous task retrieval.
-  </Card>
-  <Card title="Text to video / grok-imagine-video" icon="film" href="/en/api-reference/videos/grok-imagine-video/generation">
-    Generate 6- to 20-second videos from text or reference images.
-  </Card>
-  <Card title="IDE / CLI integrations" icon="laptop-code" href="/en/api-reference/integrations/ccswitch">
-    Connect Claude Code, Codex CLI, Cursor, Continue, Cherry Studio, and more.
+  <Card title="API Reference" icon="terminal" href="/en/api-reference/introduction">
+    Covers OpenAI, Anthropic, and Gemini native protocols plus async image and video task endpoints.
   </Card>
 </Columns>
 
-## Request URL
+## Core Request Domain Conventions
 
-All DimiLinks model APIs use this request URL:
+All public APIs are hosted under the unified gateway domain `https://api-direct.dimilinks.com`. The only difference in Base URL configuration is whether your SDK or client automatically appends a version prefix:
+
+| Protocol / Client Type | Base URL to Configure | Example Full Request Path |
+| --- | --- | --- |
+| OpenAI-compatible SDKs / generic HTTP clients | `https://api-direct.dimilinks.com/v1` | `POST /v1/chat/completions` |
+| Official Anthropic SDK / Claude Code | `https://api-direct.dimilinks.com/` | `POST /v1/messages` |
+| Gemini native SDK / Gemini CLI | `https://api-direct.dimilinks.com/` | `POST /v1beta/models/{model}:generateContent` |
+| Public pricing catalog (no auth required) | `https://api-direct.dimilinks.com` | `GET /api/pricing` |
+
+<Warning>
+  The official Anthropic SDK and Claude Code automatically append `/v1/messages`. Always set `base_url` to `https://api-direct.dimilinks.com/` (without `/v1`), or requests will hit the invalid path `/v1/v1/messages`.
+</Warning>
+
+## Core Endpoints Overview
 
 ```text
-https://api-direct.dimilinks.com/v1
+GET  https://api-direct.dimilinks.com/api/pricing                            # Public groups, models & pricing truth (no auth)
+GET  https://api-direct.dimilinks.com/v1/models                              # Models enabled for the current API key
+POST https://api-direct.dimilinks.com/v1/chat/completions                    # Text & multimodal chat (OpenAI-compatible)
+POST https://api-direct.dimilinks.com/v1/messages                            # Text & multimodal chat (Anthropic native)
+POST https://api-direct.dimilinks.com/v1beta/models/{model}:generateContent  # Text & multimodal chat (Gemini native)
+POST https://api-direct.dimilinks.com/v1/images/generations?async=true       # Image generation (async recommended)
+POST https://api-direct.dimilinks.com/v1/images/edits                        # Image editing (multipart upload)
+GET  https://api-direct.dimilinks.com/v1/tasks/{task_id}                     # Async image task status & result polling
+POST https://api-direct.dimilinks.com/v1/videos                              # Video generation (Seedance / Wan unified async)
+GET  https://api-direct.dimilinks.com/v1/videos/{task_id}                    # Video task status polling
+GET  https://api-direct.dimilinks.com/v1/videos/{task_id}/content            # Video file download (Bearer auth required)
 ```
 
-Use this value directly as the base URL for OpenAI-compatible APIs. Native clients such as the official Anthropic SDK and Claude Code append `/v1/messages` automatically, so configure their `base_url` as `https://api-direct.dimilinks.com/` to avoid an invalid `/v1/v1/messages` request. Both forms use the same domain and Bearer key.
+## Platform Web Entry Points
 
-## Recommended workflows
+Beyond the developer API, the DimiLinks web platform also offers ready-to-use browser tools:
 
-```text
-POST https://api-direct.dimilinks.com/v1/chat/completions          # Chat (OpenAI-compatible; recommended for coding)
-POST https://api-direct.dimilinks.com/v1/messages                  # Chat (native Anthropic protocol)
-POST https://api-direct.dimilinks.com/v1/images/generations?async=true  # Image: asynchronous submission
-POST https://api-direct.dimilinks.com/v1/videos/generations             # Video: asynchronous submission (asynchronous by default)
-GET  https://api-direct.dimilinks.com/v1/tasks/{task_id}                # Shared image / video task retrieval
-```
-
-## Common destinations
-
-| Capability | Page |
-| --- | --- |
-| Authentication | [Authentication](/en/api-reference/authentication) |
-| List models | [List models](/en/api-reference/models) |
-| Select recent models | [Model selection and updates](/en/api-reference/model-guide) |
-| Text chat (OpenAI-compatible) | [Chat completions](/en/api-reference/chat/completions) |
-| Text chat (native Anthropic) | [Anthropic Messages](/en/api-reference/chat/anthropic-messages) |
-| Generate images | [Create image generation](/en/api-reference/images/gpt-image-2/generation) |
-| Edit images | [Create image edit](/en/api-reference/images/gpt-image-2/edits) |
-| Generate videos | [Create video generation](/en/api-reference/videos/grok-imagine-video/generation) |
-| Retrieve tasks | [Retrieve image task](/en/api-reference/images/gpt-image-2/tasks) |
-| Claude Code integration | [Claude Code](/en/api-reference/integrations/claude-code) |
-| Codex / Cursor / IDE integrations | [Codex CLI](/en/api-reference/integrations/codex-cli) · [VS Code and other IDEs](/en/api-reference/integrations/vscode-and-ides) |
-| One-click import into local clients | [CC Switch / Cherry Studio](/en/api-reference/integrations/ccswitch) |
-| Error format | [Errors](/en/api-reference/errors) |
+| Entry Point | URL | Purpose |
+| --- | --- | --- |
+| Homepage | [dimilinks.com](https://dimilinks.com) | Product overview and latest announcements |
+| Model Plaza & Pricing | [dimilinks.com/pricing](https://dimilinks.com/pricing) | Filter models by group, view live multipliers, and estimate costs |
+| Developer Console | [dimilinks.com/console](https://dimilinks.com/console) | Manage API keys (`/console/token`), billing top-ups, usage logs, and settings |
+| Online Creation Studio | [dimilinks.com/create](https://dimilinks.com/create) | Try multimodal image and video generation directly in the browser |
+| Infinite Canvas & Library | [dimilinks.com/console/canvas](https://dimilinks.com/console/canvas) | Node-based visual creation workflows and [Library](https://dimilinks.com/console/library) management |
+| Live Status & Changelog | [dimilinks.com/status](https://dimilinks.com/status) | Real-time service health monitoring and [Release Changelog](https://dimilinks.com/changelog) |

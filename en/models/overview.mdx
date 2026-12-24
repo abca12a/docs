@@ -1,0 +1,159 @@
+---
+title: "Models & Pricing Overview"
+description: "Complete capability and pricing matrix for all 63 active DimiLinks models across 9 groups—covering text chat, 1K–8K images, and Seedance / Wan video."
+icon: "table-cells"
+---
+
+This page is the single consolidated catalog of all active DimiLinks models, verified on **2026-12-24** and 100% synchronized with `GET https://api-direct.dimilinks.com/api/pricing`. The platform currently serves **63 active models** (36 text models + 14 image models + 13 video models) organized into **9 groups**.
+
+<Note>
+  Models and rates evolve over time. Use this page for selection and reference, and treat `GET /api/pricing` (refreshed on a TTL) together with `GET /v1/models` as your runtime source of truth. For billing formulas and field schemas, see [Groups & Pricing](/en/api-reference/groups-and-pricing).
+</Note>
+
+## Quick Reference: All 9 Active Groups
+
+| Group Name (Exact Literal) | Multiplier | Description |
+| --- | ---: | --- |
+| `Open ai 特价 pro 不降智` *(default `auto_groups`)* | `0.3` | Primary GPT tier · full-intelligence GPT-6.3/6.2 with dual-site hot standby |
+| `Open ai 特价` | `0.1` | Economy GPT tier · high cost-efficiency GPT-6.3/6.2 daily route |
+| `Open ai  UltraFast` *(double space)* | `0.45` | Ultra-fast GPT tier · 8× high-throughput GPT-6.3/6.2 route |
+| `Claude Code  MAX` *(double space)* | `1.15` | Full Claude tier · Sonnet/Opus 5.6 with long context and high cache hit support |
+| `Gemini` | `0.5` | Full Gemini lineup · Gemini 4 Neon / Carbon / Hydrogen and 3.8 Flash |
+| `国模 特价` | `0.2` | Chinese foundation models · DeepSeek / GLM / Kimi / Qwen / MiniMax |
+| `生图` | `1` | Core image generation · GPT-Image 2 / 2.5 / 2.6 and Nano Banana series (up to 8K) |
+| `Seedance 特价` | `1` | Seedance 2.0 / 2.5 video lineup (per-second and per-call) |
+| `Wan 特价` | `1` | Wan 3.0 / HappyWan per-second video lineup (480p–1080p, free reference videos) |
+
+---
+
+## I. Text & Multimodal Chat Models (36 Models)
+
+### 1. OpenAI GPT Series (8 Models)
+
+All models support OpenAI Chat Completions (`openai`), reasoning, tool calling, file inputs, and vision, with **272K long-context tiered billing** (`< 272,000` tokens in `standard` tier; `≥ 272,000` tokens in `long_context` tier) and a `1.25` cache write multiplier.
+
+| Model ID | Enabled Groups | Base Input Ratio | Output Multiplier | Long-Context Tier |
+| --- | --- | ---: | ---: | --- |
+| `gpt-6.3-astra` *(Primary pick)* | `Open ai 特价 pro 不降智`, `Open ai 特价`, `Open ai  UltraFast` | `4` | `5` | 272K tiered |
+| `gpt-6.2-astra` | `Open ai 特价 pro 不降智`, `Open ai 特价`, `Open ai  UltraFast` | `4` | `5` | 272K tiered |
+| `gpt-6.2-sol` *(High-frequency pick)* | `Open ai 特价 pro 不降智`, `Open ai 特价`, `Open ai  UltraFast` | `1` | `5` | 272K tiered |
+| `gpt-6.1-sol` | `Open ai 特价 pro 不降智`, `Open ai 特价` | `1` | `5` | 272K tiered |
+| `gpt-6-astra` | `Open ai 特价 pro 不降智`, `Open ai 特价` | `5` | `5` | 272K tiered |
+| `gpt-6-sol` | `Open ai 特价 pro 不降智` | `1` | `5` | 272K tiered |
+| `gpt-5.6-sol` | `Open ai 特价 pro 不降智`, `Open ai 特价` | `2` | `5` | 272K tiered |
+| `gpt-5.6-terra` | `Open ai 特价 pro 不降智` | `1` | `6` | 272K tiered |
+
+### 2. Anthropic Claude Series (14 Models · `Claude Code  MAX` Group, `1.15`×)
+
+All models support both **Anthropic native `/v1/messages`** and **OpenAI-compatible `/v1/chat/completions`**, with reasoning, tool calling, file inputs, and vision.
+
+| Model ID | Base Input Ratio | Output Multiplier | Billing & Cache Notes |
+| --- | ---: | ---: | --- |
+| `claude-sonnet-5-6` *(Coding flagship)* | `1` | `5` | Next-gen balanced flagship |
+| `claude-opus-5-6` *(Reasoning flagship)* | `2` | `5` | Top general intelligence and architecture reasoning |
+| `claude-haiku-5-5` *(Fast & lightweight)* | `0.05` | `5` | **100K long-context tier**, includes 1-hour cache write `cc1h` |
+| `claude-sonnet-5-5` | `1` | `5` | Cache write multiplier `1.25` |
+| `claude-opus-5-5` | `2` | `5` | Cache write multiplier `1.25` |
+| `claude-sonnet-5` | `1` | `5` | Cache write multiplier `1.25` |
+| `claude-opus-5` | `2.5` | `5` | Cache write multiplier `1.25` |
+| `claude-sonnet-4-6` | `1.5` | `5` | Cache write multiplier `1.25` |
+| `claude-opus-4-8` | `2.5` | `5` | Cache write multiplier `1.25` |
+| `claude-opus-4-7` | `2.5` | `5` | Cache write multiplier `1.25` |
+| `claude-opus-4-6` | `2.5` | `5` | Cache write multiplier `1.25` |
+| `claude-fable-5-2` | `4` | `5` | Cache write multiplier `1.25` |
+| `claude-fable-5-1` | `5` | `5` | Cache write multiplier `1.25` |
+| `claude-fable-5` | `5` | `5` | Cache write multiplier `1.25` |
+
+### 3. Google Gemini Series (4 Models · `Gemini` Group, `0.5`×)
+
+All models support both **Gemini native `/v1beta`** and **OpenAI-compatible `/v1/chat/completions`**, with reasoning, tool calling, file inputs, and vision.
+
+| Model ID | Base Input Ratio | Output Multiplier | Positioning |
+| --- | ---: | ---: | --- |
+| `gemini-4-neon` *(Primary pick)* | `1.5` | `5` | General flagship and software development |
+| `gemini-4-carbon` | `2` | `5` | Deep complex reasoning |
+| `gemini-4-hydrogen` | `0.75` | `5` | Balanced cost-efficiency tier |
+| `gemini-3.8-flash` | `0.375` | `5` | Ultra-fast low-latency responses |
+
+### 4. Leading Chinese Foundation Models (10 Models · `国模 特价` Group, `0.2`×)
+
+All models support OpenAI-compatible `/v1/chat/completions`. The DeepSeek family uses dynamic `Asia/Shanghai` weekday peak/off-peak billing (`peak` on weekdays 09:00–12:00 and 14:00–18:00; half-price `off_peak` at all other times).
+
+| Model ID | Base Input Ratio | Output Multiplier | Capabilities & Billing Notes |
+| --- | ---: | ---: | --- |
+| `deepseek-v4-pro` | `2.25` | `3` | Reasoning/Tools; weekday peak/off-peak billing |
+| `deepseek-v4.1-flash` | `0.5` | `4` | Reasoning/Tools/Vision; weekday peak/off-peak billing |
+| `deepseek-v4.1-flash-1214` | `0.5` | `4` | Reasoning/Tools/Files/Vision; weekday peak/off-peak billing |
+| `deepseek-v4.1-flash-1017` | `0.5` | `4` | Reasoning/Tools/Files/Vision; weekday peak/off-peak billing |
+| `glm-5.3` | `4` | `3.5` | Reasoning/Tools |
+| `glm-5.3-flash` | `0.4` | `3.5` | Reasoning/Tools/Files/Vision; ultra-low cost |
+| `kimi-k3.1-pro` | `6.5` | `5.23` | Reasoning/Tools/Files/Vision |
+| `kimi-k3` | `10` | `5` | Reasoning/Tools/Files/Vision |
+| `qwen4-max` | `6` | `3` | Reasoning/Tools/Files/Vision |
+| `minimax-m4` | `2.5` | `4` | Reasoning/Tools/Files/Vision |
+
+---
+
+## II. Image Generation & Editing Models (14 Models · `生图` Group, `1`×)
+
+All 14 image models use fixed per-image pricing (`quota_type = 1`); resolution, output count `n`, and reference image limits are strictly validated upfront (HTTP `400` on violation).
+
+### Standard & 8K Series (Resolution-Tiered)
+
+| Model ID | 1K | 2K | 4K | 8K | Reference Image Fee | Max `n` | Max Refs |
+| --- | ---: | ---: | ---: | ---: | --- | --- | ---: |
+| `gpt-image-2` | ¥0.08 | ¥0.15 | ¥0.30 | — | None | 1k:`1`; 2k/4k:`4` | 9 |
+| `nano-banana-pro` | ¥0.30 | ¥0.40 | ¥0.50 | — | None | Strictly `1` | 14 |
+| `gemini-nano-banana-2.1-ext` | ¥0.15 | ¥0.20 | ¥0.25 | — | None | Strictly `1` | 15 |
+| `gemini-3.1-flash-lite-image-ext` | ¥0.10 | — | — | — | None | Strictly `1` (1k only) | 15 |
+| `gemini-nano-banana-3` | ¥0.38 | ¥0.55 | ¥1.15 | **¥3.30** | **+¥0.02/image** | 1k–4k:`4`; 8k:`1` | 14 |
+| `gemini-nano-banana-3-ext` | ¥0.15 | ¥0.20 | ¥0.25 | **¥0.30** | None | Strictly `1` | 14 |
+| `gpt-image-2.5-ext-flare` | ¥0.10 | ¥0.36 | ¥0.48 | — | None | Strictly `1` | 15 |
+| `gpt-image-2.5-ext-sunburst` | ¥0.10 | ¥0.36 | ¥0.48 | — | None | Strictly `1` | 15 |
+| `gpt-image-2.6-ext-flare` | ¥0.10 | — | — | — | None | Strictly `1` (1k only) | 15 |
+| `gpt-image-2.6-ext-sunburst` | ¥0.10 | — | — | — | None | Strictly `1` (1k only) | 15 |
+
+### GPT-Image 2.5 / 2.6 Native 6-Tier Quality Series (+¥0.06/ref image, `n = 1–4` across 1K–4K)
+
+- **`gpt-image-2.5-flare` / `gpt-image-2.5-sunburst`** (up to **9** reference images):
+
+| Resolution | `low` | `medium` | `high` / `auto` | `xhigh` | `max` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `1k` | ¥0.06 | ¥0.13 | ¥0.53 | ¥0.94 | ¥2.12 |
+| `2k` | ¥0.12 | ¥0.27 | ¥1.08 | ¥1.92 | ¥4.32 |
+| `4k` | ¥0.20 | ¥0.45 | ¥1.79 | ¥3.19 | ¥7.17 |
+
+- **`gpt-image-2.6-flare` / `gpt-image-2.6-sunburst`** (**max 1** reference image):
+
+| Resolution | `low` | `medium` | `high` / `auto` | `xhigh` | `max` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `1k` | ¥0.25 | ¥0.44 | ¥0.53 | ¥0.94 | ¥2.12 |
+| `2k` | ¥0.51 | ¥0.89 | ¥1.08 | ¥1.92 | ¥4.32 |
+| `4k` | ¥0.84 | ¥1.48 | ¥1.79 | ¥3.19 | ¥7.17 |
+
+---
+
+## III. Video Generation Models (13 Models · Unified `POST /v1/videos`)
+
+### 1. `Seedance 特价` Group (7 Models, `1`×)
+
+| Model ID | Billing | Unit Price | Resolution | Duration | Reference Caps & Notes |
+| --- | --- | ---: | --- | --- | --- |
+| `seedance-2.0-fast-720p-sec` | Per-second | ¥0.25/s | 720p | 4–15s | 9 images / 3 videos / 3 audios |
+| `seedance-2.5-flash-720p-sec` | Per-second | ¥0.35/s | 720p | 4–30s | 10 images / 5 videos / 5 audios |
+| `seedance-2.5-480p-sec` | Per-second | ¥0.40/s | 480p | 4–30s | 30 images / 10 videos / 10 audios |
+| `seedance-2.5-720p-sec` | Per-second | ¥0.65/s | 720p | 4–30s | 30 images / 10 videos / 10 audios |
+| `seedance-2.0-fast-720p` | Per-call | ¥3.90/call | 720p | 5–15s | Flat per-call value tier |
+| `seedance-2.0-720p-9x16` | Per-call | ¥6.00/call | 720p | 5–15s | 9:16 only; 9 images / 0 videos / 3 audios |
+| `seedance-2.5-720p-call` | Per-call | ¥8.50/call | 720p | 5–30s | 30 images / 0 videos / 10 audios (strict real-face filter) |
+
+### 2. `Wan 特价` Group (6 Models, `1`× · No Extra Fee for Reference Videos)
+
+| Model ID | Billing | Unit Price | Resolution | Duration | Reference Material Caps |
+| --- | --- | ---: | --- | --- | --- |
+| `wan-3.0-480p` | Per-second | ¥0.23/s | 480p | 2–30s | 10 images / 5 videos / 5 audios (free ref video) |
+| `wan-3.0-720p` | Per-second | ¥0.36/s | 720p | 2–30s | 10 images / 5 videos / 5 audios (free ref video) |
+| `wan-3.0-1080p` | Per-second | ¥0.72/s | 1080p | 2–30s | 10 images / 5 videos / 5 audios (free ref video) |
+| `happywan-480p` | Per-second | ¥0.36/s | 480p | 4–45s | 50 images / 10 videos / 10 audios (21:9 supported, free ref video) |
+| `happywan-720p` | Per-second | ¥0.36/s | 720p | 4–45s | 50 images / 10 videos / 10 audios (21:9 supported, free ref video) |
+| `happywan-1080p` | Per-second | ¥0.65/s | 1080p | 4–45s | 50 images / 10 videos / 10 audios (21:9 supported, free ref video) |

@@ -1,0 +1,165 @@
+---
+title: "Anthropic Native Messages"
+description: "Call Claude Sonnet 5.6, Opus 5.6, Haiku 5.5, and the full Claude lineup via POST /v1/messages using Anthropic's native protocol."
+openapi: "POST /v1/messages"
+icon: "brain"
+---
+
+`POST /v1/messages` implements the full Anthropic native Messages protocol—ideal for the official Anthropic SDK, Claude Code, and workloads relying on native `system` content blocks, Prompt Caching, Tool Use, and `thinking` mode. Calling this endpoint requires an API key bound to the **`Claude Code  MAX`** group (double space).
+
+## Endpoint & Authentication
+
+```http
+POST https://api-direct.dimilinks.com/v1/messages
+Content-Type: application/json
+Authorization: Bearer <DIMILINKS_API_KEY>
+anthropic-version: 2023-06-01
+```
+
+The gateway accepts both `Authorization: Bearer <KEY>` and Anthropic's native `x-api-key: <KEY>` header.
+
+<Warning>
+  When using the official Anthropic SDK, set `base_url` to **`https://api-direct.dimilinks.com/`** (without `/v1`). The SDK appends `/v1/messages` automatically; adding `/v1` sends requests to the invalid path `/v1/v1/messages`.
+</Warning>
+
+## Basic Example
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/messages" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 1024,
+    "system": "You are a concise software architect.",
+    "messages": [
+      {"role": "user", "content": "Explain what an Idempotency Key is."}
+    ]
+  }'
+```
+
+Example response (excerpt):
+
+```json
+{
+  "id": "msg_xxx",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-6",
+  "content": [
+    {
+      "type": "text",
+      "text": "An idempotency key is a unique client-generated identifier attached to a write operation so the server can recognize retried requests and return the original result without duplicate charges or side effects."
+    }
+  ],
+  "stop_reason": "end_turn",
+  "usage": {
+    "input_tokens": 36,
+    "output_tokens": 48
+  }
+}
+```
+
+## Streaming Output
+
+Set `"stream": true` to receive Anthropic's native SSE event sequence (`message_start`, `content_block_start`, `content_block_delta`, `content_block_stop`, `message_delta`, and `message_stop`):
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/messages" \
+  -H "x-api-key: $DIMILINKS_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "Content-Type: application/json" \
+  -N \
+  -d '{
+    "model": "claude-opus-5-6",
+    "max_tokens": 1024,
+    "stream": true,
+    "messages": [
+      {"role": "user", "content": "Design the core data structures for a high-concurrency rate limiter."}
+    ]
+  }'
+```
+
+## Common Parameters
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `model` | string | Yes | Claude model ID; primary picks are `claude-sonnet-5-6`, `claude-opus-5-6`, and `claude-haiku-5-5`. |
+| `max_tokens` | integer | Yes | Maximum output tokens for this response. |
+| `messages` | array | Yes | Message array with `user` or `assistant` roles; `content` accepts plain text or structured content blocks. |
+| `system` | string \| array | No | System prompt; pass an array of blocks with `cache_control` to enable Prompt Caching. |
+| `thinking` | object | No | Thinking mode configuration for thinking-capable Claude models. |
+| `tools` / `tool_choice` | array / object | No | Anthropic native Tool Use definitions and selection policy. |
+| `temperature` / `top_p` / `top_k` | number / integer | No | Sampling controls. |
+| `stop_sequences` | string[] | No | Custom stop strings. |
+| `stream` | boolean | No | Set to `true` to enable native SSE streaming. |
+
+## Official SDK Examples
+
+<Tabs>
+  <Tab title="Python">
+    ```python
+    import os
+    from anthropic import Anthropic
+
+    client = Anthropic(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        base_url="https://api-direct.dimilinks.com/",
+    )
+
+    message = client.messages.create(
+        model="claude-sonnet-5-6",
+        max_tokens=1024,
+        messages=[{"role": "user", "content": "Hello! Briefly describe your strengths in software engineering."}],
+    )
+    print(message.content[0].text)
+    ```
+  </Tab>
+  <Tab title="Node.js / TypeScript">
+    ```ts
+    import Anthropic from '@anthropic-ai/sdk'
+
+    const client = new Anthropic({
+      apiKey: process.env.DIMILINKS_API_KEY,
+      baseURL: 'https://api-direct.dimilinks.com/',
+    })
+
+    const message = await client.messages.create({
+      model: 'claude-sonnet-5-6',
+      max_tokens: 1024,
+      messages: [{ role: 'user', content: 'Hello! Briefly describe your strengths in software engineering.' }],
+    })
+    console.log(message.content)
+    ```
+  </Tab>
+</Tabs>
+
+## Tool Use Example
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/messages" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 1024,
+    "tools": [
+      {
+        "name": "get_weather",
+        "description": "Get the current weather for a given city",
+        "input_schema": {
+          "type": "object",
+          "properties": { "city": { "type": "string" } },
+          "required": ["city"]
+        }
+      }
+    ],
+    "messages": [
+      {"role": "user", "content": "Check the current weather in Tokyo."}
+    ]
+  }'
+```
+
+When the response `content[]` contains a `type: "tool_use"` block, execute the tool and continue the conversation by sending a `role: "user"` message containing the corresponding `tool_result` block. See [Models & Pricing Overview](/en/models/overview) for all 14 active Claude models.

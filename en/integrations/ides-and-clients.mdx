@@ -1,0 +1,119 @@
+---
+title: "VS Code, Cursor & Popular Clients"
+description: "Configure DimiLinks in Cursor, VS Code (Cline / Roo Cline / Continue), Zed, Antigravity, Cherry Studio, and Open WebUI."
+icon: "code"
+---
+
+Almost any IDE extension or desktop AI client that supports custom providers can connect to DimiLinks directly. Before configuring, check the protocol Base URLs below and verify your key's group includes your target models.
+
+## Protocol Base URL Quick Reference
+
+| Protocol | Base URL | Supported Models |
+| --- | --- | --- |
+| OpenAI-compatible | `https://api-direct.dimilinks.com/v1` | GPT-6.3/6.2, Claude 5.6, Gemini 4, DeepSeek / GLM / Kimi / Qwen / MiniMax |
+| Anthropic native | `https://api-direct.dimilinks.com/` | Full Claude lineup (requires `Claude Code  MAX` group) |
+| Gemini native | `https://api-direct.dimilinks.com/` | Gemini 4 / 3.8 Flash (requires `Gemini` group) |
+
+## Cursor
+
+Open **Cursor → Settings → Models**:
+
+1. Enable **Override OpenAI Base URL** and enter `https://api-direct.dimilinks.com/v1`.
+2. Paste your DimiLinks API key into **OpenAI API Key**.
+3. Add active model IDs to your custom model list, such as `gpt-6.3-astra`, `claude-sonnet-5-6`, `gemini-4-neon`, or `deepseek-v4-pro`.
+
+<Note>
+  Cursor's custom OpenAI override binds one API key at a time. If you need models from different groups, assign the appropriate group to your key or switch keys per workflow.
+</Note>
+
+## VS Code · Cline / Roo Cline
+
+Add a new provider in the extension settings:
+
+- **OpenAI-compatible protocol**:
+  - API Provider: `OpenAI Compatible`
+  - Base URL: `https://api-direct.dimilinks.com/v1`
+  - API Key: Your DimiLinks API key
+  - Model ID: `gpt-6.3-astra`, `deepseek-v4-pro`, `qwen4-max`, etc.
+- **Anthropic native protocol** (recommended for Claude models to preserve full Prompt Caching and thinking mode):
+  - API Provider: `Anthropic`
+  - Use custom base URL: `https://api-direct.dimilinks.com/`
+  - API Key: A key bound to the `Claude Code  MAX` group
+  - Model: `claude-sonnet-5-6` or `claude-opus-5-6`
+
+## VS Code · Continue
+
+Edit `~/.continue/config.yaml` (or legacy `config.json`) to add OpenAI-compatible or Anthropic native providers:
+
+```json
+{
+  "models": [
+    {
+      "title": "DimiLinks GPT-6.3 Astra",
+      "provider": "openai",
+      "model": "gpt-6.3-astra",
+      "apiBase": "https://api-direct.dimilinks.com/v1",
+      "apiKey": "sk-..."
+    },
+    {
+      "title": "DimiLinks Claude Sonnet 5.6",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-6",
+      "apiBase": "https://api-direct.dimilinks.com/",
+      "apiKey": "sk-..."
+    }
+  ]
+}
+```
+
+## Zed
+
+Configure `language_models.openai` in `~/.config/zed/settings.json`:
+
+```json
+{
+  "language_models": {
+    "openai": {
+      "api_url": "https://api-direct.dimilinks.com/v1",
+      "available_models": [
+        { "name": "gpt-6.3-astra", "max_tokens": 200000 },
+        { "name": "claude-sonnet-5-6", "max_tokens": 200000 },
+        { "name": "gemini-4-neon", "max_tokens": 200000 }
+      ]
+    }
+  }
+}
+```
+
+Paste your DimiLinks API key in Zed's settings panel (or inject it via the `OPENAI_API_KEY` environment variable).
+
+## Antigravity
+
+When connecting external models in Antigravity or other agentic IDEs with custom provider support:
+
+- **Via Magpie (recommended)**: Use [one-click import to Magpie](/en/integrations/one-click-setup) from the DimiLinks Console so Magpie exposes a unified local multi-protocol gateway without duplicating API keys across tools.
+- **Direct custom provider**: Enter the OpenAI-compatible (`https://api-direct.dimilinks.com/v1`), Anthropic native (`https://api-direct.dimilinks.com/`), or Gemini native URL from the table above along with the corresponding group key.
+
+## Cherry Studio
+
+Use [Console One-Click Import](/en/integrations/one-click-setup), or add a provider manually:
+
+| Provider Type | Base URL | Notes |
+| --- | --- | --- |
+| OpenAI | `https://api-direct.dimilinks.com/v1` | For GPT and Chinese foundation models |
+| Anthropic | `https://api-direct.dimilinks.com/v1` | Cherry Studio joins Anthropic paths internally from this base URL |
+| Gemini | `https://api-direct.dimilinks.com/` | For models in the `Gemini` group |
+
+## Open WebUI / LobeChat / NextChat
+
+Add an **OpenAI Compatible** provider in the admin panel:
+
+- **API Base URL**: `https://api-direct.dimilinks.com/v1`
+- **API Key**: Your DimiLinks API key
+- **Model List**: Click the client's "Fetch Models (`/v1/models`)" button to sync all models enabled for your key automatically.
+
+## Troubleshooting Checklist
+
+- **OpenAI-compatible client returns `404`**: Check whether `/v1` is missing from the end of the Base URL.
+- **Anthropic native client returns `404`**: Check whether an extra `/v1` was appended (turning requests into `/v1/v1/messages`).
+- **Using multiple model groups simultaneously**: Because each key authorizes and bills by group, create one provider entry per group in multi-provider clients such as Magpie, Cherry Studio, Cline, or Continue.

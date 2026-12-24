@@ -1,0 +1,103 @@
+---
+title: "One-Click Client Setup"
+description: "Import API keys in one click from the DimiLinks Console into Magpie (recommended), CC Switch, and Cherry Studio, with exact protocol and endpoint mappings."
+icon: "share-from-square"
+---
+
+The DimiLinks Console ([API Keys](https://dimilinks.com/console/token)) provides built-in quick-setup links for every key, automatically selecting the right gateway URL for the key's group and model family so you never miss or duplicate `/v1`.
+
+## Comparing the Three Import Methods
+
+| Client | Best For | Console Entry Point | Transport Protocol |
+| --- | --- | --- | --- |
+| **Magpie (Recommended)** | Managing multiple AI tools in one place, especially **Codex CLI** and multi-model switching | Available for all keys—expand any key row to open the setup guide and jump directly | `https://usemagpie.ai/import#...` (API key stays in the URL `#` fragment and is never sent to a server) |
+| **CC Switch** | Quickly toggling local profiles for Claude Code and Gemini CLI | Shown for **Claude** and **Gemini** keys (GPT keys are routed through Magpie) | `ccswitch://v1/import?...` |
+| **Cherry Studio** | All-in-one desktop chat and knowledge-base client | Generates family-specific configs across key types | `cherrystudio://providers/api-keys?v=1&data=...` |
+
+## 1. One-Click Import to Magpie (Recommended)
+
+[Magpie](https://usemagpie.ai/) centralizes your API providers and adapts tools like Codex CLI onto DimiLinks' fully verified Chat Completions and Anthropic pipelines.
+
+### Steps
+
+1. Go to [Console · API Keys](https://dimilinks.com/console/token) and expand the target key row.
+2. Open the setup guide, verify the endpoint URLs and model scope, and click **Add to Magpie**.
+3. Your browser opens the Magpie import page where you can save the provider locally.
+
+### Import Link Structure
+
+```text
+https://usemagpie.ai/import#name=DimiLinks&id=dimilinks-key-42&chat=https%3A%2F%2Fapi-direct.dimilinks.com%2Fv1&anthropic=https%3A%2F%2Fapi-direct.dimilinks.com%2F&key=sk-...
+```
+
+| Fragment Parameter | Description |
+| --- | --- |
+| `name` | Provider display name (up to 80 characters; defaults to `DimiLinks #<id>` if unnamed) |
+| `id` | Unique identifier formatted as `dimilinks-key-<token_id>` |
+| `chat` | OpenAI Chat Completions URL: `https://api-direct.dimilinks.com/v1` |
+| `anthropic` | Anthropic native URL: `https://api-direct.dimilinks.com/` |
+| `models` | Optional; comma-separated model IDs appended when a key enables a model allowlist |
+| `key` | Your DimiLinks API key (passed only inside the `#` fragment so the browser never sends it to any remote HTTP server) |
+
+<Note>
+  Direct Responses API support on DimiLinks is still undergoing full-model verification, so Magpie import links advertise only the verified `chat` and `anthropic` pipelines. Point Codex to the Chat pipeline inside Magpie for stable operation.
+</Note>
+
+## 2. One-Click Import to CC Switch (Claude / Gemini)
+
+For keys bound to the `Claude Code  MAX` or `Gemini` group (or restricted to those model families), the console displays an **Import to CC Switch** button.
+
+### Deep Link Structure
+
+```text
+ccswitch://v1/import?resource=provider&app=claude&name=My%20Claude&apiKey=sk-...&endpoint=https%3A%2F%2Fapi-direct.dimilinks.com%2F
+```
+
+| Parameter | Description |
+| --- | --- |
+| `resource` | Fixed value `provider` |
+| `app` | `claude` or `gemini` (you may also pass `codex` when constructing an OpenAI-compatible link manually) |
+| `name` | Provider name displayed in CC Switch |
+| `apiKey` | DimiLinks API key |
+| `endpoint` | Target gateway URL for the protocol (see matrix below; native protocols include a trailing `/`) |
+| `model` | Optional; automatically appended when the key restricts access to a single model matching `app` |
+
+## 3. One-Click Import to Cherry Studio
+
+The console generates a deep link in the following format:
+
+```text
+cherrystudio://providers/api-keys?v=1&data=<urlsafe-base64>
+```
+
+Here `data` is the URL-safe Base64 encoding of the JSON payload below:
+
+```json
+{
+  "id": "dimilinks-token-42",
+  "name": "DimiLinks",
+  "apiKey": "sk-...",
+  "baseUrl": "https://api-direct.dimilinks.com/v1",
+  "type": "anthropic"
+}
+```
+
+## Client and Protocol Endpoint Matrix
+
+Different clients handle trailing slashes and `/v1` path concatenation slightly differently. Console one-click imports follow these exact rules (and you should match them when configuring manually):
+
+| Key Model Family | CC Switch `app` | CC Switch `endpoint` | Cherry Studio `type` | Cherry Studio `baseUrl` |
+| --- | --- | --- | --- | --- |
+| Claude series | `claude` | `https://api-direct.dimilinks.com/` | `anthropic` | `https://api-direct.dimilinks.com/v1` |
+| Gemini series | `gemini` | `https://api-direct.dimilinks.com/` | `gemini` | `https://api-direct.dimilinks.com/` |
+| GPT / Chinese / General | *(Use Magpie)* | `https://api-direct.dimilinks.com/v1` | `openai` | `https://api-direct.dimilinks.com/v1` |
+
+<Tip>
+  When configuring environment variables manually for the Anthropic native SDK or Claude Code, `ANTHROPIC_BASE_URL` must still be `https://api-direct.dimilinks.com/` (without `/v1`). The `/v1` shown for Cherry Studio above accounts specifically for Cherry Studio's own path-joining behavior.
+</Tip>
+
+## Troubleshooting Import Issues
+
+- **Nothing happens when clicking the link**: The desktop client is not installed locally, or your browser blocked the custom URL scheme (`ccswitch://` / `cherrystudio://`).
+- **Imported profile does not appear in CC Switch**: CC Switch organizes providers by tool tab (Claude and Gemini are separate)—switch to the matching tool tab first.
+- **Connection test returns `403`**: The key's group does not cover the selected model. Check [Models & Pricing Overview](/en/models/overview).

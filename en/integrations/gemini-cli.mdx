@@ -1,0 +1,64 @@
+---
+title: "Gemini CLI Setup"
+description: "Connect Google's Gemini CLI to DimiLinks for Gemini 4 Neon, Carbon, Hydrogen, and Gemini 3.8 Flash."
+icon: "gem"
+---
+
+DimiLinks offers both the **Gemini native `/v1beta` protocol** and an **OpenAI-compatible endpoint**, allowing direct integration with Google's official [Gemini CLI](https://github.com/google-gemini/gemini-cli) as well as any desktop or IDE tool supporting Gemini native APIs.
+
+## Prepare an API Key
+
+Open [Console · API Keys](https://dimilinks.com/console/token) and create a key bound to the **`Gemini`** group (0.5× multiplier).
+
+## Option 1: CC Switch One-Click Import (Recommended)
+
+1. In the console, expand a key bound to the `Gemini` group (or scoped to `gemini-*` models).
+2. Click **Import to CC Switch**; the console generates an `app=gemini` deep link with `endpoint` set to `https://api-direct.dimilinks.com/`.
+3. Activate that Gemini provider inside CC Switch and launch Gemini CLI.
+
+See [One-Click Client Setup](/en/integrations/one-click-setup) for details.
+
+## Option 2: Manual Environment Variables
+
+Set the Gemini native gateway URL and API key in your terminal:
+
+<Tabs>
+  <Tab title="macOS / Linux (Bash / Zsh)">
+    ```bash
+    export GOOGLE_GEMINI_BASE_URL="https://api-direct.dimilinks.com/"
+    export GEMINI_API_KEY="sk-..."
+    gemini
+    ```
+  </Tab>
+  <Tab title="Windows (PowerShell)">
+    ```powershell
+    $env:GOOGLE_GEMINI_BASE_URL = "https://api-direct.dimilinks.com/"
+    $env:GEMINI_API_KEY = "sk-..."
+    gemini
+    ```
+  </Tab>
+</Tabs>
+
+The gateway accepts `x-goog-api-key`, `Authorization: Bearer`, and `?key=` authentication, so Gemini CLI's default behavior authenticates out of the box.
+
+## Active Gemini Models
+
+| Use Case | Model ID | Supported Protocols |
+| --- | --- | --- |
+| General flagship & coding | `gemini-4-neon` | Gemini `/v1beta`, OpenAI `/v1/chat/completions` |
+| Complex deep reasoning | `gemini-4-carbon` | Gemini `/v1beta`, OpenAI `/v1/chat/completions` |
+| Balanced cost-efficiency | `gemini-4-hydrogen` | Gemini `/v1beta`, OpenAI `/v1/chat/completions` |
+| High-speed low-latency tasks | `gemini-3.8-flash` | Gemini `/v1beta`, OpenAI `/v1/chat/completions` |
+
+## Calling Gemini from OpenAI-Compatible Clients
+
+If your tool does not yet support the native `/v1beta` protocol, you can call the same four models through the OpenAI-compatible endpoint:
+
+- **Base URL**: `https://api-direct.dimilinks.com/v1`
+- **API Key**: A DimiLinks key bound to the `Gemini` group
+- **Model**: `gemini-4-neon` (or any other active Gemini model)
+
+## Important Notes
+
+- **`:countTokens` returns `404`**: DimiLinks' native `/v1beta` endpoint supports `:generateContent`, `:streamGenerateContent`, and `GET /v1beta/models`, but does not expose `:countTokens`. Seeing a `countTokens 404` entry in client logs is expected and does not affect chat or streaming; see [Gemini Native Chat](/en/api-reference/gemini/generate-content).
+- **`403 model_not_allowed`**: Verify your key belongs to the `Gemini` group—keys bound to other groups cannot access Gemini text models.

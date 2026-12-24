@@ -1,0 +1,63 @@
+---
+title: "Claude Code Setup"
+description: "Connect Anthropic's official Claude Code CLI to DimiLinks for Claude Sonnet 5.6 and Opus 5.6 coding and reasoning models."
+icon: "robot"
+---
+
+[Claude Code](https://docs.claude.com/en/docs/claude-code) speaks the Anthropic native Messages protocol. Create an API key assigned to the **`Claude Code  MAX`** group (note the two spaces between `Code` and `MAX`) in the DimiLinks Console to get started.
+
+<Warning>
+  `ANTHROPIC_BASE_URL` must be **`https://api-direct.dimilinks.com/`** (without `/v1`). Claude Code automatically appends `/v1/messages`; adding `/v1` causes requests to hit `/v1/v1/messages` and fail with `404`.
+</Warning>
+
+## Option 1: One-Click Import (Recommended)
+
+Use **Magpie** or **CC Switch** to skip manual configuration:
+
+1. Open [Console · API Keys](https://dimilinks.com/console/token) and create a key in the `Claude Code  MAX` group.
+2. Expand the key row and select **Add to Magpie** or **Import to CC Switch** (choosing `Claude` as the tool).
+3. The client automatically saves `https://api-direct.dimilinks.com/` and your key; activate the provider in CC Switch and run `claude`.
+
+See [One-Click Client Setup](/en/integrations/one-click-setup) for details.
+
+## Option 2: Manual Environment Variables
+
+If you prefer not to use a switcher, export two environment variables directly in your shell:
+
+<Tabs>
+  <Tab title="macOS / Linux (Bash / Zsh)">
+    ```bash
+    export ANTHROPIC_BASE_URL="https://api-direct.dimilinks.com/"
+    export ANTHROPIC_AUTH_TOKEN="sk-..."
+    claude
+    ```
+  </Tab>
+  <Tab title="Windows (PowerShell)">
+    ```powershell
+    $env:ANTHROPIC_BASE_URL = "https://api-direct.dimilinks.com/"
+    $env:ANTHROPIC_AUTH_TOKEN = "sk-..."
+    claude
+    ```
+  </Tab>
+</Tabs>
+
+Add those lines to `~/.zshrc`, `~/.bashrc`, or your PowerShell profile to persist them across sessions; use `direnv` or `mise` if you switch keys per project directory.
+
+## Recommended Models
+
+Inside Claude Code, use `/model` to switch models at any time (all belong to the `Claude Code  MAX` group):
+
+| Use Case | Recommended Model ID | Notes |
+| --- | --- | --- |
+| Everyday coding and refactoring (default) | `claude-sonnet-5-6` | Best balance of speed, quality, and cost |
+| Complex architecture and deep reasoning | `claude-opus-5-6` | Flagship reasoning and long-context capability |
+| Fast completions and lightweight batch tasks | `claude-haiku-5-5` | Low latency with low-cost tiered billing up to 100K tokens |
+
+See the full Claude model lineup in [Models & Pricing Overview](/en/models/overview).
+
+## Troubleshooting
+
+- **`404 Not Found`**: Check whether `ANTHROPIC_BASE_URL` accidentally ends with `/v1`.
+- **`401 Invalid token`**: Verify `ANTHROPIC_AUTH_TOKEN` is exported and not truncated by shell quotes.
+- **`403 model_not_allowed`**: The key is not bound to `Claude Code  MAX`, or its model allowlist excludes the requested model.
+- **Minimal connectivity test**: Run the `curl` snippet in [Anthropic Messages](/en/api-reference/messages/create). If `curl` succeeds while Claude Code times out, inspect your local proxy or firewall settings.

@@ -1,56 +1,65 @@
 ---
-title: "Errors"
-description: "DimiLinks API error response formats and common HTTP statuses."
+title: "Error Handling"
+description: "Error response schemas across protocols, common HTTP status codes, and production-grade retry guidance for DimiLinks."
 icon: "circle-exclamation"
 ---
 
-DimiLinks error responses follow the target protocol in use:
+DimiLinks returns standard error envelopes matching the protocol you invoke, so official SDKs can parse and catch exceptions natively.
 
-- Endpoints under `https://api-direct.dimilinks.com/v1/*` (OpenAI-compatible) return the OpenAI-style `error` wrapper.
-- `https://api-direct.dimilinks.com/v1/messages` (native Anthropic) returns the native Anthropic format `{"type":"error","error":{...}}`.
+## Error Response Formats
 
-OpenAI style (`/v1/*` endpoints):
+<Tabs>
+  <Tab title="OpenAI-Compatible (/v1/*)">
+    ```json
+    {
+      "error": {
+        "message": "prompt cannot be empty",
+        "type": "invalid_request_error",
+        "code": "invalid_request_error"
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Anthropic Native (/v1/messages)">
+    ```json
+    {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "message": "messages cannot be empty"
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Gemini Native (/v1beta/*)">
+    ```json
+    {
+      "error": {
+        "code": 400,
+        "message": "contents is required",
+        "status": "INVALID_ARGUMENT"
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
 
-```json
-{
-  "error": {
-    "message": "prompt must not be empty",
-    "type": "invalid_request_error",
-    "code": "invalid_request_error"
-  }
-}
-```
+## Common HTTP Status Codes
 
-Anthropic style (`/v1/messages` endpoint):
-
-```json
-{
-  "type": "error",
-  "error": {
-    "type": "invalid_request_error",
-    "message": "messages must not be empty"
-  }
-}
-```
-
-## Common errors
-
-| HTTP | code | Meaning | Recommended caller action |
+| HTTP Status | Typical `code` / `type` | Common Causes | Recommended Client Action |
 | ---: | --- | --- | --- |
-| `400` | `invalid_request_error` / `invalid_reference_image` | Invalid parameters, an empty prompt, or an invalid reference image | Ask the user to correct the parameters |
-| `401` | `missing_api_key` / `invalid_api_key` | Missing or invalid key | Check the key configuration |
-| `402` | `insufficient_balance` | Insufficient balance | Ask the user to add funds or contact an administrator |
-| `403` | `model_not_allowed` | The current key cannot access the model, or its available groups do not intersect the model's `enable_groups` | Check the model allowlist; see [Model groups & pricing](/en/api-reference/groups-and-pricing) to change `group` or use a different key |
-| `404` | `not_found` | The task does not exist or does not belong to the current user | Stop polling |
-| `429` | `rate_limit_rpm` / `rate_limit_tpm` | Rate limit exceeded | Retry with backoff and reduce concurrency |
-| `500` | `internal_error` / `billing_error` | Internal service error | Record logs and retry later |
-| `502` / `503` | `service_unavailable` | The model service is temporarily unavailable | Allow the user to retry |
+| `400` | `invalid_request_error` / `invalid_reference_image` | Missing or out-of-range parameters; unsupported or unknown image resolution (such as `0.5k`/`3k`), or `n` / reference count exceeding model hard caps | Do not retry; surface `error.message` to fix the request payload |
+| `401` | `missing_api_key` / `invalid_api_key` | Missing auth header, invalid key, disabled token, or expired key | Check key configuration and environment variables; do not retry silently |
+| `402` | `insufficient_balance` | Account balance exhausted or token total / daily / weekly / monthly quota reached | Top up your balance or adjust the token's periodic quota |
+| `403` | `model_not_allowed` | Key group does not intersect with model `enable_groups`, missing double space in manual `group`, IP not in allowlist, or model excluded from allowlist | Verify key group bindings against [Groups & Pricing](/en/api-reference/groups-and-pricing) |
+| `404` | `not_found` | Task ID does not exist or belongs to another account; unimplemented route (such as `:countTokens` or misconfigured `/v1/v1/messages`) | Stop polling immediately and verify the URL or task ID |
+| `429` | `rate_limit_rpm` / `rate_limit_tpm` | Request-rate or token-throughput limit exceeded | Retry with exponential backoff and lower concurrency |
+| `500` | `internal_error` / `billing_error` | Unexpected internal processing error | Log the timestamp and model ID; retry only when safe for idempotency |
+| `502` / `503` / `504` | `service_unavailable` / `timeout` | Model service temporarily busy or gateway timeout | Retry chat and read endpoints with exponential backoff; **never blindly resubmit video creation** |
 
-## Handling recommendations
+## Production Resilience Guidelines
 
-- For `400`, show `error.message` directly so the user can adjust the input.
-- For `401` / `403`, ask the user to check the key or model permissions; do not retry silently.
-- For `429`, use exponential backoff and reduce concurrency; do not retry immediately at high frequency.
-- For `5xx` / `502` / `503`, allow retries, but record logs for service troubleshooting.
-- Stop polling immediately when a task endpoint returns `404` to avoid wasting requests.
-- If the same application code calls both protocols, add a shared HTTP client abstraction that reads either `error.message` or `error.error.message` instead of duplicating compatibility logic in every caller.
+- **Unified error message extractor**: If your backend calls multiple protocols, normalize readable messages with `body?.error?.message ?? body?.message`.
+- **Separate retryable from non-retryable errors**: Never auto-retry `400`, `401`, `402`, `403`, or `404`; retry `429` and `502`/`503` with bounded jittered exponential backoff.
+- **Handling interrupted streams**: If an SSE connection drops before receiving a terminal marker (`data: [DONE]` or `message_stop`), treat the output as incomplete and let your application layer decide whether to restart.
+- **Preventing duplicate video charges**: `POST /v1/videos` is not idempotent—after a timeout, inspect [Console · Usage Logs](https://dimilinks.com/console/logs) before resubmitting.

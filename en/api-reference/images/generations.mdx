@@ -1,0 +1,152 @@
+---
+title: "Image Generation"
+description: "Call all 14 active image models via POST /v1/images/generations with 1K–8K resolutions, 6 quality tiers, reference images, and async task support."
+openapi: "POST /v1/images/generations"
+icon: "image"
+---
+
+`POST /v1/images/generations` supports all **14 active image models** in DimiLinks' `生图` group (spanning GPT-Image 2 / 2.5 / 2.6 and the Nano Banana / Gemini image series) for both text-to-image generation and image-to-image workflows via `image_urls`.
+
+<Note>
+  We strongly recommend appending `?async=true` (or passing `"wait_for_result": false` in the request body) to run asynchronously. High-resolution jobs—especially 4K and 8K—take longer to render and can hit HTTP timeouts if awaited synchronously.
+</Note>
+
+## Endpoint
+
+```http
+POST https://api-direct.dimilinks.com/v1/images/generations?async=true
+Content-Type: application/json
+Authorization: Bearer <DIMILINKS_API_KEY>
+```
+
+Any of the following activates asynchronous submission:
+- Query parameter: `?async=true` or `?wait_for_result=false`
+- Request header: `Prefer: respond-async`
+- Request body: `"wait_for_result": false`
+
+## Request Examples
+
+<Tabs>
+  <Tab title="Text-to-Image (GPT-Image 2.5 + Quality Tier)">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/images/generations?async=true" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "gpt-image-2.5-flare",
+        "prompt": "Minimalist industrial-design wireless earbuds product photography, soft studio lighting, pure white background",
+        "n": 2,
+        "size": "16:9",
+        "resolution": "2k",
+        "quality": "high",
+        "output_format": "png"
+      }'
+    ```
+  </Tab>
+  <Tab title="8K Ultra-HD (Nano Banana 3)">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/images/generations?async=true" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "gemini-nano-banana-3",
+        "prompt": "Architectural photography of Mount Fuji shrouded in morning mist, ultra-high definition texture, natural daylight",
+        "n": 1,
+        "size": "16:9",
+        "resolution": "8k"
+      }'
+    ```
+  </Tab>
+  <Tab title="Image-to-Image (With Reference Images)">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/images/generations?async=true" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "gpt-image-2",
+        "prompt": "Preserve the exact product silhouette and place it on a warm wooden cafe table bathed in afternoon sunlight",
+        "n": 1,
+        "size": "1:1",
+        "resolution": "2k",
+        "image_urls": [
+          "https://example.com/product.png"
+        ]
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+Async submission response:
+
+```json
+{
+  "created": 1798080000,
+  "task_id": "task_xxx",
+  "data": []
+}
+```
+
+Once you receive `task_id`, poll [Retrieve Async Image Task](/en/api-reference/images/tasks) for the signed delivery URLs.
+
+## Key Parameters
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `model` | string | `gpt-image-2` | Model ID; see all 14 active models below and in [Models & Pricing Overview](/en/models/overview). |
+| `prompt` | string | Required | Image generation or editing prompt. |
+| `resolution` | string | Model default | Resolution tier: `1k` / `2k` / `4k` / `8k`. **Strict upfront validation**: unsupported or unknown tiers immediately return `400`. Compatible aliases: `image_size`, `scale`, `upscale`. |
+| `size` | string | `1:1` | Aspect ratio recommended (`1:1`, `3:2`, `2:3`, `4:3`, `3:4`, `16:9`, `9:16`, `21:9`, `9:21`) or explicit pixel dimensions `WxH`. |
+| `quality` | string | `auto` | `gpt-image-2.5` and `gpt-image-2.6` series support 6 quality tiers: `low` / `medium` / `high` / `xhigh` / `max` / `auto` (`auto` is priced identically to `high`). |
+| `n` | integer | `1` | Number of images per request, strictly bounded by model and resolution caps (see matrix below). |
+| `image_urls` | string \| array \| object | Empty | JSON reference images (HTTPS URLs, Data URLs, or raw Base64; ≤ 20 MB per image). Compatible aliases: `reference_images`, `images`, `image`, `input_images`. |
+| `mask_url` | string | Empty | Inpainting mask used alongside a reference image. |
+| `output_format` | string | Empty | Output format: `png` / `jpeg` / `webp`. |
+| `output_compression` | integer | Empty | Compression level for `jpeg` / `webp`. |
+| `background` | string | Empty | Background preference: `auto` / `transparent` / `opaque`. |
+| `moderation` | string | Empty | Content moderation level: `auto` / `low`. |
+| `wait_for_result` | boolean | `true` | Set to `false` to submit asynchronously. |
+| `response_format` | string | `url` | Pass `b64_json` to return inline Base64 (not recommended by default for large or concurrent requests). |
+
+## Strict Upfront Validation Rules (HTTP 400)
+
+<Warning>
+  The image gateway enforces **strict upfront parameter validation**—it never silently downgrades resolutions or ignores out-of-range fields, guaranteeing 100% alignment between billing and output:
+  - Passing an unknown resolution (such as `0.5k` or `3k`) or a tier unsupported by the target model (such as `2k`/`4k` on `gpt-image-2.6-ext-*` or `gemini-3.1-flash-lite-image-ext`) → **returns HTTP 400 immediately**.
+  - Passing `n > 1` on single-output models (all `-ext` models and `nano-banana-pro`) or on the `8k` tier of any model → **returns HTTP 400 immediately**.
+  - Exceeding the model's reference image limit (for example, more than 1 reference image on `gpt-image-2.6-flare` / `sunburst`) or 20 MB per file → **returns HTTP 400 immediately**.
+</Warning>
+
+## Capabilities & Hard Limits for All 14 Image Models
+
+All 14 image models belong to the **`生图`** group (multiplier `1`) and use fixed per-image pricing by resolution (and quality tier where applicable):
+
+| Model Series | Supported Resolutions | 6-Tier `quality` | Max `n` | Max Reference Images | Reference Image Surcharge |
+| --- | --- | --- | --- | ---: | --- |
+| `gpt-image-2` | `1k` / `2k` / `4k` | No | `1k`: 1; `2k`/`4k`: 4 | 9 | None |
+| `gpt-image-2.5-flare` / `gpt-image-2.5-sunburst` | `1k` / `2k` / `4k` | **Yes** | **4** across `1k`–`4k` | 9 | **+¥0.06/image** |
+| `gpt-image-2.5-ext-flare` / `gpt-image-2.5-ext-sunburst` | `1k` / `2k` / `4k` | Supported (same price per resolution) | Strictly **1** | **15** | None |
+| `gpt-image-2.6-flare` / `gpt-image-2.6-sunburst` | `1k` / `2k` / `4k` | **Yes** | **4** across `1k`–`4k` | **1 only** | **+¥0.06/image** |
+| `gpt-image-2.6-ext-flare` / `gpt-image-2.6-ext-sunburst` | **`1k` only** | Supported (flat ¥0.10) | Strictly **1** | **15** | None |
+| `nano-banana-pro` | `1k` / `2k` / `4k` | No | Strictly **1** | 14 | None |
+| `gemini-nano-banana-2.1-ext` | `1k` / `2k` / `4k` | No | Strictly **1** | **15** | None |
+| `gemini-3.1-flash-lite-image-ext` | **`1k` only** (fixed 1024×1024) | No | Strictly **1** | **15** | None |
+| `gemini-nano-banana-3` | `1k` / `2k` / `4k` / **`8k`** | No | `1k`–`4k`: 4; **`8k`: 1** | 14 | **+¥0.02/image** |
+| `gemini-nano-banana-3-ext` | `1k` / `2k` / `4k` / **`8k`** | No | Strictly **1** | 14 | None |
+
+See [Models & Pricing Overview](/en/models/overview) for exact prices across every resolution and quality tier.
+
+## Aspect Ratio to Pixel Dimensions Reference
+
+When `size` is specified as an aspect ratio, the gateway maps it to 16-pixel-aligned dimensions for the requested resolution tier (1K / 2K / 4K shown below):
+
+| `size` Ratio | 1K Pixels | 2K Pixels | 4K Pixels |
+| --- | ---: | ---: | ---: |
+| `1:1` / `auto` | `1024x1024` | `2048x2048` | `2880x2880` |
+| `3:2` | `1008x672` | `2016x1344` | `3504x2336` |
+| `2:3` | `672x1008` | `1344x2016` | `2336x3504` |
+| `4:3` | `1024x768` | `2048x1536` | `3264x2448` |
+| `3:4` | `768x1024` | `1536x2048` | `2448x3264` |
+| `16:9` | `1024x576` | `2048x1152` | `3840x2160` |
+| `9:16` | `576x1024` | `1152x2048` | `2160x3840` |
+| `21:9` | `1008x432` | `2016x864` | `3696x1584` |
+| `9:21` | `432x1008` | `864x2016` | `1584x3696` |

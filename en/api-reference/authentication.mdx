@@ -1,87 +1,128 @@
 ---
-title: "Authentication"
-description: "Call every DimiLinks API with a Bearer token."
+title: "Authentication & Security"
+description: "Learn how DimiLinks supports Bearer, x-api-key, and x-goog-api-key authentication, token-level security policies, and official SDK setup."
 icon: "key"
 ---
 
-All authenticated DimiLinks model endpoints use the unified request URL `https://api-direct.dimilinks.com/v1` and the same Bearer key. OpenAI-compatible SDKs use this base URL directly. For the official Anthropic SDK, configure `https://api-direct.dimilinks.com/` and let the SDK append `/v1/messages` automatically.
+All protected DimiLinks endpoints share console-issued API keys (formatted as `sk-...`) and accept multiple header conventions matching each protocol ecosystem.
 
-Request headers:
+## Supported Authentication Methods
 
-```http
-Authorization: Bearer <DIMILINKS_API_KEY>
-Content-Type: application/json
-```
+| Scope | Recommended Method | Compatible Alternatives |
+| --- | --- | --- |
+| All `/v1/*` endpoints | `Authorization: Bearer <DIMILINKS_API_KEY>` | — |
+| Anthropic `/v1/messages` and `/v1/models` | `Authorization: Bearer <DIMILINKS_API_KEY>` | `x-api-key: <DIMILINKS_API_KEY>` (with `anthropic-version: 2023-06-01`) |
+| Gemini `/v1beta/models/*` and `/v1/models` | `x-goog-api-key: <DIMILINKS_API_KEY>` | `Authorization: Bearer <DIMILINKS_API_KEY>` or `?key=<DIMILINKS_API_KEY>` |
 
-## Examples
+<Warning>
+  In production, always pass API keys via request headers (`Authorization`, `x-api-key`, or `x-goog-api-key`) rather than the `?key=` URL query parameter, which can leak secrets into reverse-proxy logs, CDNs, or browser history.
+</Warning>
+
+## Minimal Verification Commands
 
 ```bash
-# OpenAI-compatible endpoint
+# 1. OpenAI-compatible auth check
 curl "https://api-direct.dimilinks.com/v1/models" \
   -H "Authorization: Bearer $DIMILINKS_API_KEY"
 
-# Native Anthropic endpoint
+# 2. Anthropic native auth check (requires Claude Code  MAX group key)
 curl "https://api-direct.dimilinks.com/v1/messages" \
-  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -H "x-api-key: $DIMILINKS_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-sonnet-5",
+    "model": "claude-sonnet-5-6",
     "max_tokens": 64,
     "messages": [{"role": "user", "content": "ping"}]
   }'
+
+# 3. Gemini native auth check (requires Gemini group key)
+curl "https://api-direct.dimilinks.com/v1beta/models/gemini-4-neon:generateContent" \
+  -H "x-goog-api-key: $DIMILINKS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{"role": "user", "parts": [{"text": "ping"}]}]
+  }'
 ```
 
-## Security recommendations
+## Official SDK Configuration
 
-- Store keys in server-side environment variables, Secrets Manager, or KMS. Never include them in frontend source code or client application bundles.
-- When end users initiate requests, proxy them through your server instead of exposing the key to the browser.
-- Add repository `.env` files to `.gitignore`; never paste keys into screenshots or logs.
-- If a key is exposed, disable it in the console immediately and create a replacement.
+<Tabs>
+  <Tab title="OpenAI SDK (Python)">
+    ```python
+    import os
+    from openai import OpenAI
 
-## Connect with official SDKs
+    client = OpenAI(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        base_url="https://api-direct.dimilinks.com/v1",
+    )
 
-DimiLinks is protocol-compatible with the official OpenAI and Anthropic SDKs. Point the SDK's base URL to DimiLinks.
+    resp = client.chat.completions.create(
+        model="gpt-6.3-astra",
+        messages=[{"role": "user", "content": "Hello"}],
+    )
+    print(resp.choices[0].message.content)
+    ```
+  </Tab>
+  <Tab title="Anthropic SDK (Python)">
+    ```python
+    import os
+    from anthropic import Anthropic
 
-OpenAI Python SDK:
+    client = Anthropic(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        base_url="https://api-direct.dimilinks.com/",
+    )
 
-```python
-from openai import OpenAI
+    msg = client.messages.create(
+        model="claude-sonnet-5-6",
+        max_tokens=1024,
+        messages=[{"role": "user", "content": "Hello"}],
+    )
+    print(msg.content[0].text)
+    ```
+  </Tab>
+  <Tab title="Google GenAI SDK (Python)">
+    ```python
+    import os
+    from google import genai
+    from google.genai import types
 
-client = OpenAI(
-    api_key="sk-...",
-    base_url="https://api-direct.dimilinks.com/v1",
-)
+    client = genai.Client(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        http_options=types.HttpOptions(base_url="https://api-direct.dimilinks.com"),
+    )
 
-response = client.chat.completions.create(
-    model="gpt-5.5",
-    messages=[{"role": "user", "content": "Hello"}],
-)
-```
-
-Anthropic Python SDK:
-
-```python
-from anthropic import Anthropic
-
-client = Anthropic(
-    api_key="sk-...",
-    base_url="https://api-direct.dimilinks.com/",
-)
-
-response = client.messages.create(
-    model="claude-sonnet-5",
-    max_tokens=1024,
-    messages=[{"role": "user", "content": "Hello"}],
-)
-```
+    resp = client.models.generate_content(
+        model="gemini-4-neon",
+        contents="Hello",
+    )
+    print(resp.text)
+    ```
+  </Tab>
+</Tabs>
 
 <Note>
-  Set the Anthropic SDK `base_url` to `https://api-direct.dimilinks.com/`. The SDK appends `/v1/messages` automatically; including `/v1` here would produce `/v1/v1/messages`.
+  For the official Anthropic SDK, always set `base_url` to `https://api-direct.dimilinks.com/` (without `/v1`) so the SDK's automatic `/v1/messages` suffix does not produce an invalid `/v1/v1/messages` path.
 </Note>
 
-## Image / video result URLs
+## Token-Level Permissions & Quota Controls
 
-- Signed image URLs look like `/p/img/...`. They include expiration and signature parameters and therefore do **not** require a Bearer token.
-- Video result URLs look like `/v1/videos/{task_id}/content` and **do** require Bearer authentication. You can proxy the result through your server before returning it to a client.
-- If a URL has expired, retrieve the task again.
+Beyond basic authentication, each token can be configured independently in [Console · API Keys](https://dimilinks.com/console/token) (see [Console & Key Management](/en/guides/console-and-keys)):
+
+- **Group binding & model allowlist**: Restrict the key to specific groups and explicit model IDs.
+- **Daily / weekly / monthly periodic quotas**: Auto-resetting spending caps enforced alongside the lifetime quota.
+- **Source IP allowlist (`allow_ips`)**: Restrict API calls to specific egress IPs or CIDR ranges.
+- **Balance query permission (`allow_user_quota_query`)**: Control whether holders of this key can query the parent account's balance.
+
+## Authentication Differences for Media Delivery URLs
+
+- **Signed direct image links** (`https://lmage2.dimilinks.com/p/img/...`): Embed `exp` and `sig` query parameters valid for roughly 24 hours; **no** Bearer header is needed to fetch them.
+- **Video file downloads** (`GET /v1/videos/{task_id}/content`): **Require** `Authorization: Bearer <DIMILINKS_API_KEY>`. Download or proxy files from your backend before serving them to end users.
+
+## Security Best Practices
+
+- Store API keys strictly in backend environment variables, a Secrets Manager, or KMS—never bundle them into frontend static assets or client installers.
+- Add `.env` to `.gitignore` and never commit keys to source control or paste them into logs and support tickets.
+- If you suspect a leak, disable or delete the affected token in the console immediately and issue a replacement.
