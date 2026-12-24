@@ -1,165 +1,149 @@
 ---
-title: "モデルグループと料金"
-description: "DimiLinks のモデルはグループ単位で提供され、グループが課金倍率を直接決定します。"
+title: "グループと課金ルール（Groups & Pricing）"
+description: "GET /api/pricing を通じて DimiLinks の稼働中全 9 グループ、倍率、構造化段階課金式、画像解像度・画質・参照画像単価を取得します。"
+openapi: "GET /api/pricing"
 icon: "scale-balanced"
 ---
 
-DimiLinks のモデルはそれぞれ異なるグループに属し、グループが最終的な料金を直接決定します。呼び出し前に、次の制約を確認してください。
+DimiLinks 上の各モデルは 1 つ以上の**グループ**に属しています。グループは **ルーティング到達性**（API キーは対象モデルが属するグループのうち少なくとも 1 つを保持している必要があります）と **最終精算倍率**（`group_ratio`）の 2 つを決定します。
 
-- 同じモデルを利用できるグループは固定されています。たとえば `claude-opus-4-8` は Claude グループでのみ利用でき、「default グループでも Claude を実行できる」わけではありません。
-- API Key 自体に「利用可能グループ」フィールドがあります。このグループと対象モデルの利用可能グループに共通項がなければ、呼び出しは許可されません。
-- 同じプロンプトでも、モデルやグループが異なれば料金を線形に推定できません。「公式価格 × モデル倍率 × グループ倍率」で計算するため、組み合わせによって数十倍の差が生じる場合があります。
+<Warning>
+  料金やグループ名を恒久的な定数としてハードコードしないでください。認証不要の公開エンドポイント `GET https://api-direct.dimilinks.com/api/pricing` を実行時の信頼できる情報源とし、**10〜30 分の TTL 定期更新**を採用してください（`pricing_version` のみによる永久キャッシュは避けてください）。
+</Warning>
 
-> 倍率をハードコードしないでください。グループと料金は随時変更される可能性があります。`GET /api/pricing` のレスポンスを実行時の情報源として使用してください。
+## 稼働中の 9 グループと倍率
 
-## 正式な API
+以下は `GET /api/pricing` が返す現行グループ一覧です（確認日：2026-12-24）。**「二重スペース」と記載のある 2 つのグループ名には特にご注意ください**。
+
+| グループ名（API 原文文字列） | 倍率（`group_ratio`） | デフォルト自動グループ | 位置付けと対象モデル |
+| --- | ---: | --- | --- |
+| `Open ai 特价 pro 不降智` | `0.3` | **はい**（`auto_groups`） | 主力推奨 · GPT-6.3 / 6.2 / 6.1 / 6 / 5.6 全系（8 モデル） |
+| `Open ai 特价` | `0.1` | いいえ | エコノミー枠 · GPT-6.3 / 6.2 / 6.1 / 6 / 5.6 高コスパ経路（6 モデル） |
+| `Open ai  UltraFast` *(二重スペース)* | `0.45` | いいえ | 超高速枠 · GPT-6.3 / 6.2 の 8 倍速高スループット経路（3 モデル） |
+| `Claude Code  MAX` *(二重スペース)* | `1.15` | いいえ | Claude 全系 · Sonnet / Opus 5.6、5.5、5、4.x および Fable（14 モデル） |
+| `Gemini` | `0.5` | いいえ | Gemini 全系 · Gemini 4 Neon / Carbon / Hydrogen および 3.8 Flash（4 モデル） |
+| `国模 特价` | `0.2` | いいえ | 中国系モデル特価 · DeepSeek / GLM / Kimi / Qwen / MiniMax（10 モデル） |
+| `生图` | `1` | いいえ | 全 14 画像生成モデル（GPT-Image 2/2.5/2.6 および Nano Banana シリーズ） |
+| `Seedance 特价` | `1` | いいえ | Seedance 2.0 / 2.5 動画経路（秒単位・回数単位の計 7 モデル） |
+| `Wan 特价` | `1` | いいえ | Wan 3.0 / HappyWan 秒単位動画経路（480p〜1080p、計 6 モデル） |
+
+<Warning>
+  **二重スペースに関する注意**：`Claude Code  MAX`（`Code` と `MAX` の間に **半角スペース 2 つ**）および `Open ai  UltraFast`（`ai` と `UltraFast` の間に **半角スペース 2 つ**）に注意してください。リクエストボディで `group` を手動指定する際にスペースを 1 つだけ入力すると、ゲートウェイは即座に `403 model_not_allowed` を返します。
+</Warning>
+
+## 信頼できる情報源：`GET /api/pricing`
 
 ```bash
-curl https://api-direct.dimilinks.com/api/pricing
+curl "https://api-direct.dimilinks.com/api/pricing"
 ```
 
-この API はログインせずに利用でき、現在オンラインで提供されているすべてのグループ、利用可能グループの説明、モデル一覧、倍率を返します。
+レスポンス構造例（抜粋）：
 
 ```json
 {
   "success": true,
   "pricing_version": "a42d372ccf0b5dd13ecf71203521f9d2",
+  "auto_groups": ["Open ai 特价 pro 不降智"],
   "group_ratio": {
-    "default": 1,
-    "open ai 特价": 0.5,
-    "claude 特价": 0.3,
-    "claude-max": 0.8,
-    "gpt-image-2": 1
+    "Claude Code  MAX": 1.15,
+    "Gemini": 0.5,
+    "Open ai  UltraFast": 0.45,
+    "Open ai 特价": 0.1,
+    "Open ai 特价 pro 不降智": 0.3,
+    "Seedance 特价": 1,
+    "Wan 特价": 1,
+    "国模 特价": 0.2,
+    "生图": 1
   },
   "usable_group": {
-    "default": "",
-    "open ai 特价": "OpenAI エコノミー枠",
-    "claude 特价": "Claude エコノミー枠",
-    "claude-max": "Claude MAX 枠",
-    "gpt-image-2": ""
+    "Open ai 特价 pro 不降智": "主力推荐 · GPT-6.3/6.2 原生高智不降智，双站热备",
+    "Gemini": "Gemini 全系 · 支持 Gemini 4 Neon / Carbon / Hydrogen 与 3.8 Flash"
   },
-  "auto_groups": [],
   "supported_endpoint": {
-    "openai":      { "path": "/v1/chat/completions",   "method": "POST" },
-    "anthropic":   { "path": "/v1/messages",           "method": "POST" },
-    "image_generation": { "path": "/v1/images/generations", "method": "POST" },
-    "image_edits": { "path": "/v1/images/edits", "method": "POST" }
+    "anthropic": { "path": "/v1/messages", "method": "POST" },
+    "gemini": { "path": "/v1beta/models/{model}:generateContent", "method": "POST" },
+    "image-generation": { "path": "/v1/images/generations", "method": "POST" },
+    "openai": { "path": "/v1/chat/completions", "method": "POST" }
   },
+  "vendors": [
+    { "id": 1, "name": "OpenAI", "icon": "OpenAI" },
+    { "id": 3, "name": "Anthropic", "icon": "Claude.Color" },
+    { "id": 4, "name": "Google", "icon": "Gemini.Color" }
+  ],
   "data": [
     {
-      "model_name": "gpt-5.5",
-      "enable_groups": ["open ai 特价", "default"],
-      "model_ratio": 2.5,
-      "completion_ratio": 6,
-      "cache_ratio": 0.1,
+      "model_name": "gpt-6.3-astra",
+      "enable_groups": ["Open ai 特价", "Open ai  UltraFast", "Open ai 特价 pro 不降智"],
+      "supported_endpoint_types": ["openai"],
       "quota_type": 0,
-      "model_price": 0,
-      "supported_endpoint_types": ["openai"]
-    },
-    {
-      "model_name": "claude-opus-4-8",
-      "enable_groups": ["claude 特价", "claude-max"],
-      "model_ratio": 2.5,
+      "model_ratio": 4,
       "completion_ratio": 5,
-      "cache_ratio": 0.1,
-      "quota_type": 0,
-      "model_price": 0,
-      "supported_endpoint_types": ["anthropic", "openai"]
-    },
-    {
-      "model_name": "gpt-image-2",
-      "enable_groups": ["gpt-image-2", "default"],
-      "model_ratio": 0,
-      "completion_ratio": 0,
-      "cache_ratio": null,
-      "quota_type": 1,
-      "model_price": 0.08,
-      "resolution_options": [
-        { "resolution": "1k", "model_price": 0.08, "max_n": 1 },
-        { "resolution": "2k", "model_price": 0.15, "max_n": 4 },
-        { "resolution": "4k", "model_price": 0.30, "max_n": 4 }
-      ],
-      "supported_endpoint_types": ["image_generation", "image_edits"]
+      "create_cache_ratio": 1.25,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "len < 272000 ? tier(\"standard\", p * 8 + c * 40 + cr * 0.4 + cc * 10) : tier(\"long_context\", p * 16 + c * 60 + cr * 0.8 + cc * 20)",
+      "tags": "Reasoning,Tools,Files,Vision"
     }
   ]
 }
 ```
 
-## フィールドの説明
+## レスポンスフィールド詳細
+
+### トップレベルフィールド
 
 | フィールド | 説明 |
 | --- | --- |
-| `group_ratio` | 現在のすべてのグループ倍率を示す辞書。唯一の正式な情報源です |
-| `usable_group` | 外部向けのグループ説明。ドキュメントや UI に表示できます |
-| `auto_groups` | サーバー側の「自動グループ」許可リスト。ここに含まれるグループだけが、自動選択によって具体的なモデルへ割り当てられます |
-| `data[].enable_groups` | そのモデルを利用できるグループ一覧。呼び出しはいずれかに一致する必要があります |
-| `data[].model_ratio` | 入力 token の倍率（公式基準に対する倍率） |
-| `data[].completion_ratio` | 出力 token の倍率（`model_ratio` に対する乗数） |
-| `data[].cache_ratio` | キャッシュヒット部分の倍率。`null` はキャッシュを区別しないモデルを示します |
-| `data[].quota_type` | `0` は token 単位、`1` は回数単位の課金 |
-| `data[].model_price` | `quota_type=1` の場合の 1 回あたりの価格 |
-| `pricing_version` | 課金スナップショットのバージョン。クライアントのキャッシュキーとして使い、変更時に再取得します |
+| `group_ratio` | 各グループ名から課金倍率へのマッピング辞書です。 |
+| `usable_group` | 各グループの開発者向け説明テキストです。 |
+| `auto_groups` | 自動グループ許可リストです。現在は `["Open ai 特价 pro 不降智"]` です。 |
+| `supported_endpoint` | エンドポイントキーから HTTP メソッドとパスへのマッピングです。現在は厳密な 4 キー（`anthropic`、`gemini`、`image-generation`［ハイフンに注意］、`openai`）を含みます。 |
+| `vendors` | モデル提供元のメタデータ配列（`id`、`name`、`icon`）で、`data[].vendor_id` と対応します。 |
+| `pricing_version` | バージョン識別フィールドです。**注意**：モデルや料金が更新されてもこの値が変わらない場合があるため、永久キャッシュのキーとして単独使用せず、必ず TTL またはレスポンス内容のハッシュと併用してください。 |
 
-## 呼び出し側でのグループ選択
+### モデルエントリフィールド（`data[]`）
 
-リクエストでは、次の 2 つの方法でグループを選択できます。
+| フィールド | 説明 |
+| --- | --- |
+| `model_name` | API 呼び出し時に指定する正確なモデル ID です。 |
+| `enable_groups` | そのモデルの呼び出しを許可するグループ配列です。 |
+| `supported_endpoint_types` | そのモデルが対応するエンドポイントキー配列です（`supported_endpoint` のキー名を参照）。 |
+| `quota_type` | `0` は従量／数式課金、`1` は回数／プラン別固定単価課金を示します。 |
+| `model_ratio` / `completion_ratio` | 標準のトークン従量課金における入力倍率と出力乗数です。 |
+| `cache_ratio` / `create_cache_ratio` | キャッシュ読込倍率とキャッシュ書込倍率です（例：`1.25` はキャッシュ書込が入力単価の 1.25× であることを示します）。 |
+| `billing_mode` / `billing_expr` | 構造化段階課金モード（`tiered_expr` など）と実際の課金計算式です。長文コンテキスト段階（272K / 100K など）、平日ピーク／オフピーク時間帯（DeepSeek V4/V4.1 など）、動画の秒単価（`u("seconds") * 0.65` など）を網羅します。 |
+| `billing_usage_schema` | 課金式が参照する使用量変数の宣言スキーマです（設定時に返却）。 |
+| `resolution_options` | 画像モデルが対応する解像度・画質別の料金表です。各要素には `resolution`、`model_price`、および任意の `quality`（`low`/`medium`/`high`/`xhigh`/`max`/`auto`）が含まれます。 |
+| `reference_image_price` | 画像モデルで参照画像を添付する際の追加単価（RMB / 枚）です。例えば `gpt-image-2.5` / `2.6` は `0.06` 元/枚、`gemini-nano-banana-3` は `0.02` 元/枚です。このフィールドが返されない場合は参照画像の追加課金なしを意味します。 |
+| `request_parameters` | 動画などのタスク系モデルの動的フォームおよびパラメータ制約（秒数 `seconds`、解像度 `resolution`、アスペクト比 `ratio`、音声生成 `generate_audio`、参照素材上限など）です。 |
+| `alias_of` | モデルがエイリアスとして設定されている場合に返される宣言情報です。 |
 
-1. **`group` を指定しない（推奨）**：サーバーは「API Key の利用可能グループ ∩ モデルの `enable_groups`」を求め、`auto_groups` と内部優先度に基づいて 1 つを選択します。これがデフォルトのフローであり、ほとんどの呼び出し元には十分です。
-2. **`group` を明示する**：リクエストボディに `"group": "claude 特价"` などを追加します。そのグループが API Key の利用可能グループとモデルの `enable_groups` の両方に含まれていない場合、`403 model_not_allowed` が返されます。
+## 4 種類の課金モデル
+
+1. **標準トークン従量課金**（`quota_type = 0`、`billing_mode` なし）：
+   - `料金 = (入力トークン × model_ratio + 出力トークン × model_ratio × completion_ratio + キャッシュ項目) × group_ratio`
+2. **段階／時間帯数式課金**（`billing_mode = "tiered_expr"`）：
+   - **長文コンテキスト段階**：例えば GPT-6.3/6.2 シリーズは `272,000` トークンを境界、`claude-haiku-5-5` は `100,000` トークンを境界とします（1 時間キャッシュ書込単価 `cc1h` にも対応）。
+   - **平日ピーク／オフピーク課金**：例えば `deepseek-v4-pro` と `deepseek-v4.1-flash` シリーズは `Asia/Shanghai` の平日 09:00〜12:00 および 14:00〜18:00 をピーク時間帯として区別します。
+   - **動画秒単位課金**：`Seedance 特价`（秒課金モデル）および `Wan 特价` は `u("seconds") * 単価` で生成秒数に応じて精算されます。なお `Wan 特价` では**参照動画に対する追加料金は一切かかりません**。
+3. **画像 解像度 × 画質 + 参照画像課金**（`quota_type = 1`、`生图` グループ）：
+   - `resolution_options` で一致する `(resolution, quality)` 単価 × 実際の出力枚数 `n` に、`参照画像枚数 × reference_image_price`（参照画像課金対象モデルの場合）を加算します。
+4. **動画 回数単位固定課金**（`quota_type = 1`、`seedance-2.0-fast-720p`、`seedance-2.0-720p-9x16`、`seedance-2.5-720p-call` など）：
+   - 1 回の生成につき `model_price` で固定課金されます。
+
+## リクエストでのグループ指定方法
+
+1. **`group` を指定しない（推奨）**：ゲートウェイが「API キーの紐付けグループ ∩ モデルの `enable_groups`」を自動選択します。シンプルで二重スペースの入力ミスも防げます。
+2. **`group` を明示指定する**：1 つのキーで複数グループを利用でき、特定の料金経路を強制指定したい場合のみ、リクエストボディに `"group": "<正確なグループ名>"` を追加します。
 
 ```bash
-curl https://api-direct.dimilinks.com/v1/chat/completions \
+curl "https://api-direct.dimilinks.com/v1/chat/completions" \
   -H "Authorization: Bearer $DIMILINKS_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-opus-4-8",
-    "messages": [{"role": "user", "content": "こんにちは"}],
-    "group": "claude 特价"
+    "model": "gpt-6.3-astra",
+    "group": "Open ai  UltraFast",
+    "messages": [{"role": "user", "content": "こんにちは"}]
   }'
 ```
 
-1 つの API Key が対象となる複数のグループを利用でき、ビジネス要件として特定のグループを安定して使う必要がある場合にのみ、`group` を明示してください。
-
-## 課金式
-
-token 単位のモデル（`quota_type = 0`）：
-
-```text
-input_cost  = input_tokens         × model_ratio                    × group_ratio
-output_cost = output_tokens        × model_ratio × completion_ratio × group_ratio
-cached_cost = cached_input_tokens  × model_ratio × cache_ratio      × group_ratio   (cache_ratio が null でない場合に有効)
-total_cost  = input_cost + output_cost + cached_cost
-```
-
-回数単位のモデル（`quota_type = 1`）：
-
-```text
-total_cost = model_price × group_ratio × n
-```
-
-`n` は、このタスクで実際に生成された画像 / 動画の数です。画像 API ではリクエストボディの `n` に相当します。
-
-## 見積もり例
-
-**`claude 特价` グループの `claude-opus-4-8`**で、入力 1k token、出力 500 token の場合：
-
-- `model_ratio = 2.5`、`completion_ratio = 5`、`group_ratio = 0.3`
-- `input  = 1000 × 2.5     × 0.3 = 750`
-- `output = 500  × 2.5 × 5 × 0.3 = 1875`
-- `total ≈ 2625`（システム内部 quota。アカウントの `quota_per_unit` で表示通貨に換算）
-
-**`default` と `open ai 特价` グループでの `gpt-5.5` の比較**：
-
-- `default`：`group_ratio = 1`。`model_ratio 2.5` × `completion_ratio 6` で全額を計算します。
-- `open ai 特价`：`group_ratio = 0.5`。最終料金は `default` グループの半額です。
-
-**`gpt-image-2` で 2K 画像を 1 枚、非同期生成する場合**：
-
-- 2K の `model_price = 0.15`、`group_ratio` は `gpt-image-2 = 1` または `default = 1` で、1 回の料金は `0.15` です。1K / 4K ではそれぞれ `resolution_options` を参照し、2K の価格を適用しないでください。
-
-## 実装上の推奨事項
-
-- 起動時に `GET /api/pricing` を取得し、モデルごとに `model_name → { enable_groups, model_ratio, completion_ratio, cache_ratio, quota_type, model_price }` のインデックスを作成してください。`pricing_version` をキャッシュキーに使用します。
-- UI にモデルの利用可能グループを表示する場合は、`data[].enable_groups` と `usable_group` の説明を直接使用し、独自のハードコードされたマッピングを管理しないでください。
-- 料金の見積もりでは、`model_ratio`、`completion_ratio`、`cache_ratio`、`group_ratio` の 4 項目を必ずすべて考慮してください。どれか 1 つでも欠けると結果が不正確になります。
-- `403 model_not_allowed` が表示された場合は、まず API Key の利用可能グループが対象モデルの `enable_groups` を含むか確認してください。一時的な回避策として、現在のキーが実際に持つグループを `group` に明示できます。
+全 63 モデルの完全な料金表と機能マトリクスは[モデルと料金一覧](/jp/models/overview)をご覧ください。

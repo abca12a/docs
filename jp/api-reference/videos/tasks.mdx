@@ -1,0 +1,74 @@
+---
+title: "動画タスク照会と生成動画ダウンロード（Tasks）"
+description: "GET /v1/videos/{task_id} で動画タスクのステータスをポーリングし、完了後に GET /v1/videos/{task_id}/content で Bearer 認証付き MP4 ダウンロードを行います。"
+openapi: "GET /v1/videos/{task_id}"
+icon: "clock"
+---
+
+`POST /v1/videos` で送信されたすべての動画タスクは非同期で実行されます。送信成功後は **10〜15 秒**ごとにステータスをポーリングし、`status` が `completed` になったことを確認してから動画をダウンロードしてください。
+
+## 1. タスクステータスの照会
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/videos/${TASK_ID}" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY"
+```
+
+処理中のレスポンス例：
+
+```json
+{
+  "id": "task_xxx",
+  "task_id": "task_xxx",
+  "object": "video",
+  "model": "seedance-2.5-720p-sec",
+  "status": "in_progress",
+  "progress": 60
+}
+```
+
+完了時のレスポンス例：
+
+```json
+{
+  "id": "task_xxx",
+  "task_id": "task_xxx",
+  "object": "video",
+  "model": "wan-3.0-720p",
+  "status": "completed",
+  "progress": 100
+}
+```
+
+## ステータス遷移
+
+| ステータス値 | 意味 | クライアントの推奨動作 |
+| --- | --- | --- |
+| `queued` | タスクがキューに入り実行待機中 | ポーリングを継続 |
+| `in_progress` | レンダリング・生成を実行中 | ポーリングを継続（`progress` で進捗表示可能） |
+| `completed` | 生成成功 | 下のダウンロード API で完成動画を取得 |
+| `failed` | 生成失敗 | `error.message` を読み取ってポーリングを停止し原因を通知 |
+
+<Note>
+  ポーリング API の HTTP `200` は照会リクエスト自体の成功を意味するだけで、動画生成の完了を意味しません。必ずレスポンスボディの `status` フィールドを判定してください。
+</Note>
+
+## 2. 生成動画のダウンロード
+
+ステータスが `completed` になったら、`/v1/videos/{task_id}/content` を呼び出して MP4 ファイルをダウンロードします（**`Authorization: Bearer` ヘッダーが必須です**）。
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/videos/${TASK_ID}/content" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  --output result.mp4
+```
+
+<Warning>
+  動画ダウンロード API には Bearer キー認証が必要なため、API キーを含むダウンロードリクエストをフロントエンド画面から直接実行しないでください。必ずサーバー側でダウンロードし、自社のオブジェクトストレージまたは CDN へ保存したうえでエンドユーザーへ配信してください。
+</Warning>
+
+## ベストプラクティス
+
+- **適切なポーリング間隔とタイムアウト**：動画生成には通常 1〜5 分かかるため、ポーリング間隔は 10〜15 秒、全体タイムアウトは最低 10 分以上を推奨します。
+- **失敗ログの安全な解析**：`status === "failed"` の場合、`error` フィールドはオブジェクトまたは文字列のいずれかになることがあるため、`resp.error?.message ?? resp.error ?? "タスク失敗"` のように安全に抽出してください。
+- **重複送信の防止**：初回送信 API がタイムアウトした場合は、無条件に自動リトライせず、先に[コンソール · 利用ログ](https://dimilinks.com/console/logs)でタスクが作成済みでないか確認してください。

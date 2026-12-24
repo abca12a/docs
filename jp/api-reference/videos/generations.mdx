@@ -1,0 +1,135 @@
+---
+title: "動画生成（Unified Videos API）"
+description: "統一動画 API POST /v1/videos を通じて Seedance 特价（7 モデル）および Wan 特价（6 モデル、Wan 3.0 / HappyWan を含む）で非同期動画を生成します。"
+openapi: "POST /v1/videos"
+icon: "film"
+---
+
+DimiLinks で現在稼働中の全 **13 モデル**の動画モデルは、すべて統一非同期エンドポイント `POST /v1/videos` から呼び出せます。モデルは **`Seedance 特价`**（7 モデル）と **`Wan 特价`**（6 モデル）の 2 グループに分かれています。送信直後に `task_id` が返却されるため、[動画タスク照会とダウンロード](/jp/api-reference/videos/tasks)で進捗をポーリングし、完成した MP4 をダウンロードしてください。
+
+## リクエスト URL
+
+```http
+POST https://api-direct.dimilinks.com/v1/videos
+Content-Type: application/json
+Authorization: Bearer <DIMILINKS_API_KEY>
+```
+
+<Warning>
+  **`POST /v1/videos` は冪等なエンドポイントではありません**。送信リクエストの HTTP タイムアウトは 30 秒以上に設定してください。クライアント側でタイムアウトしてもサーバー側で受付済みだった場合、無条件に再送すると複数の動画タスクが生成され二重課金が発生します。
+</Warning>
+
+## クイックサンプル
+
+<Tabs>
+  <Tab title="Seedance 2.5 秒単位課金（720p）">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/videos" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "seedance-2.5-720p-sec",
+        "prompt": "映画的な雨夜の東京の街角、ゆっくり前進するカメラワーク、濡れた路面にネオンが反射する",
+        "seconds": 8,
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+        "generate_audio": true
+      }'
+    ```
+  </Tab>
+  <Tab title="Wan 3.0 秒単位課金（1080p + 参照動画）">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/videos" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "wan-3.0-1080p",
+        "prompt": "@image1 のキャラクター造形と @video1 のカメラワークを参考に、陽光の差し込む海岸を走るシーンを生成する",
+        "seconds": 10,
+        "resolution": "1080p",
+        "aspect_ratio": "16:9",
+        "generate_audio": true,
+        "references": [
+          { "type": "image", "role": "reference", "source": "https://cdn.example.com/character.png" },
+          { "type": "video", "role": "reference", "source": "https://cdn.example.com/camera-motion.mp4" }
+        ]
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+送信成功時のレスポンス：
+
+```json
+{
+  "id": "task_xxx",
+  "task_id": "task_xxx",
+  "object": "video",
+  "model": "seedance-2.5-720p-sec",
+  "status": "queued",
+  "progress": 0
+}
+```
+
+## 2 大グループと稼働中の 13 動画モデル
+
+### 1. `Seedance 特价` グループ（7 モデル · 秒単位・回数単位）
+
+| モデル ID | 課金方式 | 単価 | 長さ範囲 | 解像度 | 参照素材と制約事項 |
+| --- | --- | ---: | --- | --- | --- |
+| `seedance-2.0-fast-720p-sec` | 秒単位 | **¥0.25/秒** | 4〜15 秒 | 720p | 最大 画像 9 / 動画 3 / 音声 3 |
+| `seedance-2.5-flash-720p-sec` | 秒単位 | **¥0.35/秒** | 4〜30 秒 | 720p | 最大 画像 10 / 動画 5 / 音声 5 |
+| `seedance-2.5-480p-sec` | 秒単位 | **¥0.40/秒** | 4〜30 秒 | 480p | 最大 画像 30 / 動画 10 / 音声 10 |
+| `seedance-2.5-720p-sec` | 秒単位 | **¥0.65/秒** | 4〜30 秒 | 720p | 最大 画像 30 / 動画 10 / 音声 10 |
+| `seedance-2.0-fast-720p` | 回数単位 | **¥3.90/回** | 5 / 10 / 15 秒 | 720p | 回数単位の定額特価 |
+| `seedance-2.0-720p-9x16` | 回数単位 | **¥6.00/回** | 5 / 10 / 15 秒 | 720p | **9:16 縦画面専用**；画像 9 / 動画 0 / 音声 3（参照動画非対応） |
+| `seedance-2.5-720p-call` | 回数単位 | **¥8.50/回** | 5 / 10 / 15 / 30 秒 | 720p | 画像 30 / 動画 0 / 音声 10（参照動画非対応；実在人物の顔審査が厳格） |
+
+### 2. `Wan 特价` グループ（6 モデル · 全モデル秒単位・参照動画の追加料金なし）
+
+<Tip>
+  `Wan 特价` グループ配下の全 6 モデル（Wan 3.0 および HappyWan）は、参照動画を添付しても**追加料金は一切かかりません**。また、480p / 720p / 1080p の全解像度と `21:9` シネマスコープ比率に対応しています。
+</Tip>
+
+| モデル ID | 課金方式 | 単価 | 長さ範囲 | 解像度 | 参照素材上限 |
+| --- | --- | ---: | --- | --- | --- |
+| `wan-3.0-480p` | 秒単位 | **¥0.23/秒** | 2〜30 秒 | 480p | 画像 10 / 動画 5 / 音声 5（参照動画無料） |
+| `wan-3.0-720p` | 秒単位 | **¥0.36/秒** | 2〜30 秒 | 720p | 画像 10 / 動画 5 / 音声 5（参照動画無料） |
+| `wan-3.0-1080p` | 秒単位 | **¥0.72/秒** | 2〜30 秒 | 1080p | 画像 10 / 動画 5 / 音声 5（参照動画無料） |
+| `happywan-480p` | 秒単位 | **¥0.36/秒** | 4〜45 秒 | 480p | **画像 50 / 動画 10 / 音声 10**（21:9 対応、参照動画無料） |
+| `happywan-720p` | 秒単位 | **¥0.36/秒** | 4〜45 秒 | 720p | **画像 50 / 動画 10 / 音声 10**（21:9 対応、参照動画無料） |
+| `happywan-1080p` | 秒単位 | **¥0.65/秒** | 4〜45 秒 | 1080p | **画像 50 / 動画 10 / 音声 10**（21:9 対応、参照動画無料） |
+
+## リクエストパラメータ詳細
+
+| パラメータ | 型 | 必須 | 説明 |
+| --- | --- | --- | --- |
+| `model` | string | はい | 上表の正確な動画モデル ID（モデル名自体に解像度や課金方式サフィックスが含まれています。例：`seedance-2.5-720p-sec`、`wan-3.0-720p`）。 |
+| `prompt` | string | はい | 映像シーンとカメラワークの説明。素材を参照する場合は `@imageN`、`@videoN`、`@audioN` プレースホルダーを使用します（番号は 1 始まり）。 |
+| `seconds` | integer | いいえ | 生成時間（秒）。対象モデルの許容範囲内で指定します（デフォルト 5 秒）。秒単位モデルの料金 = 単価 × `seconds`。 |
+| `resolution` | string | いいえ | 解像度（`480p` / `720p` / `1080p`）。選択したモデルの仕様と一致させてください。 |
+| `aspect_ratio` / `ratio` | string | いいえ | アスペクト比。`16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`21:9` に対応（デフォルト `16:9`、`seedance-2.0-720p-9x16` は `9:16` のみ）。 |
+| `generate_audio` | boolean | いいえ | 動画音声を同時生成するかどうか（デフォルト `true`）。 |
+| `references` | array | いいえ | マルチモーダル参照素材の配列（次節参照）。 |
+
+## 参照素材（`references`）
+
+`references` 配列内の各素材には、サーバーから直接アクセス可能な公開 HTTPS URL を指定してください。
+
+```json
+{
+  "references": [
+    { "type": "image", "role": "reference", "source": "https://cdn.example.com/character.png" },
+    { "type": "video", "role": "reference", "source": "https://cdn.example.com/motion.mp4" },
+    { "type": "audio", "role": "reference", "source": "https://cdn.example.com/dialogue.mp3" }
+  ]
+}
+```
+
+- `type`：`image`、`video`、または `audio`。
+- `role`：`reference`（汎用参照）、`first_frame`（先頭フレーム、画像のみ）、または `last_frame`（最終フレーム、画像のみ）。動画と音声は `reference` のみ対応します。
+- 渡した参照素材は `prompt` 内で `@image1` / `@video1` / `@audio1` のように明示的に参照することを推奨します。1 ファイルあたりの上限は 100 MB です。
+
+## 次のステップ
+
+レスポンスの `task_id` を保存し、[動画タスク照会とダウンロード](/jp/api-reference/videos/tasks)で `completed` になるまでポーリングしてから動画ファイルをダウンロードしてください。

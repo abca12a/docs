@@ -1,0 +1,119 @@
+---
+title: "VS Code、Cursor および主要クライアント"
+description: "Cursor、VS Code（Cline / Roo Cline / Continue）、Zed、Antigravity、Cherry Studio、Open WebUI で DimiLinks を接続する設定手順。"
+icon: "code"
+---
+
+カスタムプロバイダー設定に対応するほとんどの IDE 拡張機能やデスクトップクライアントは、そのまま DimiLinks に接続できます。設定前に下表でプロトコル URL を確認し、使用するキーのグループに対象モデルが含まれていることをご確認ください。
+
+## プロトコル URL 早見表
+
+| プロトコル種別 | Base URL | 対象モデル |
+| --- | --- | --- |
+| OpenAI 互換 | `https://api-direct.dimilinks.com/v1` | GPT-6.3/6.2、Claude 5.6、Gemini 4、DeepSeek / GLM / Kimi / Qwen / MiniMax |
+| Anthropic ネイティブ | `https://api-direct.dimilinks.com/` | Claude 全シリーズ（`Claude Code  MAX` グループが必要） |
+| Gemini ネイティブ | `https://api-direct.dimilinks.com/` | Gemini 4 / 3.8 Flash（`Gemini` グループが必要） |
+
+## Cursor
+
+**Cursor → Settings → Models** を開きます。
+
+1. **Override OpenAI Base URL** を有効にし、`https://api-direct.dimilinks.com/v1` を入力します。
+2. **OpenAI API Key** に DimiLinks キーを入力します。
+3. カスタムモデル一覧に稼働中のモデル ID（例：`gpt-6.3-astra`、`claude-sonnet-5-6`、`gemini-4-neon`、`deepseek-v4-pro`）を追加します。
+
+<Note>
+  Cursor のカスタム入力欄では同時に 1 つの OpenAI 互換キーしか紐付けられません。異なるグループのモデルを呼び出したい場合は、対応するグループ構成のキーを用意するか、プロジェクト単位でキーを切り替えてください。
+</Note>
+
+## VS Code · Cline / Roo Cline
+
+拡張機能の設定から新しい Provider を作成します。
+
+- **OpenAI 互換プロトコルを使う場合**：
+  - API Provider：`OpenAI Compatible`
+  - Base URL：`https://api-direct.dimilinks.com/v1`
+  - API Key：DimiLinks API キー
+  - Model ID：`gpt-6.3-astra`、`deepseek-v4-pro`、`qwen4-max` など
+- **Anthropic ネイティブプロトコルを使う場合**（Claude モデルに推奨。完全な Prompt Caching と思考機能を利用できます）：
+  - API Provider：`Anthropic`
+  - Use custom base URL：`https://api-direct.dimilinks.com/`
+  - API Key：`Claude Code  MAX` グループに紐付いたキー
+  - Model：`claude-sonnet-5-6` または `claude-opus-5-6`
+
+## VS Code · Continue
+
+`~/.continue/config.yaml`（または旧形式の `config.json`）を編集し、OpenAI 互換または Anthropic ネイティブプロバイダーを設定します。
+
+```json
+{
+  "models": [
+    {
+      "title": "DimiLinks GPT-6.3 Astra",
+      "provider": "openai",
+      "model": "gpt-6.3-astra",
+      "apiBase": "https://api-direct.dimilinks.com/v1",
+      "apiKey": "sk-..."
+    },
+    {
+      "title": "DimiLinks Claude Sonnet 5.6",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-6",
+      "apiBase": "https://api-direct.dimilinks.com/",
+      "apiKey": "sk-..."
+    }
+  ]
+}
+```
+
+## Zed
+
+`~/.config/zed/settings.json` に `language_models.openai` を設定します。
+
+```json
+{
+  "language_models": {
+    "openai": {
+      "api_url": "https://api-direct.dimilinks.com/v1",
+      "available_models": [
+        { "name": "gpt-6.3-astra", "max_tokens": 200000 },
+        { "name": "claude-sonnet-5-6", "max_tokens": 200000 },
+        { "name": "gemini-4-neon", "max_tokens": 200000 }
+      ]
+    }
+  }
+}
+```
+
+Zed の設定パネルに DimiLinks API キーを貼り付ける（または環境変数 `OPENAI_API_KEY` で注入する）だけで利用できます。
+
+## Antigravity
+
+Antigravity など、カスタムプロバイダーゲートウェイに対応する Agent IDE に外部モデルを接続する場合：
+
+- **Magpie 経由（推奨）**：DimiLinks コンソールから [Magpie](/jp/integrations/one-click-setup) へキーをワンクリックインポートすると、Magpie がローカルのマルチプロトコルゲートウェイを統一提供するため、複数ツールにキーを重複登録する手間を省けます。
+- **カスタムプロバイダーを直接設定**：プロトコル系統に応じて上表の OpenAI 互換（`https://api-direct.dimilinks.com/v1`）、Anthropic ネイティブ（`https://api-direct.dimilinks.com/`）、または Gemini ネイティブ URL と対応グループのキーを設定します。
+
+## Cherry Studio
+
+[コンソールワンクリックインポート](/jp/integrations/one-click-setup)を推奨しますが、手動でプロバイダーを追加することもできます。
+
+| プロバイダー種別 | Base URL | 説明 |
+| --- | --- | --- |
+| OpenAI | `https://api-direct.dimilinks.com/v1` | GPT および中国系モデル向け |
+| Anthropic | `https://api-direct.dimilinks.com/v1` | Cherry Studio 内部で Anthropic 種別に応じたパス連結が行われます |
+| Gemini | `https://api-direct.dimilinks.com/` | `Gemini` グループモデル向け |
+
+## Open WebUI / LobeChat / NextChat
+
+管理画面から **OpenAI Compatible** 接続先を追加します。
+
+- **API Base URL**：`https://api-direct.dimilinks.com/v1`
+- **API Key**：DimiLinks API キー
+- **モデル一覧**：クライアントの「モデル取得（`/v1/models`）」ボタンをクリックし、現在のキーで利用可能なモデルを自動同期することを推奨します。
+
+## トラブルシューティングの要点
+
+- **OpenAI 互換ツールで `404` が返る**：Base URL の末尾に `/v1` が抜けていないか確認してください。
+- **Anthropic ネイティブツールで `404` が返る**：Base URL の末尾に `/v1` を余分に付けていないか（`/v1/v1/messages` になっていないか）確認してください。
+- **複数グループのモデルを併用したい場合**：キーごとにグループ単位で権限と課金が管理されるため、複数プロバイダーに対応したクライアント（Magpie、Cherry Studio、Cline、Continue など）ではグループ別にプロバイダーエントリを作成することを推奨します。

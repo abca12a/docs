@@ -1,0 +1,69 @@
+---
+title: "Codex CLI 連携"
+description: "Magpie 経由で OpenAI Codex CLI を DimiLinks の GPT-6.3 / GPT-6.2 シリーズモデルに接続します。"
+icon: "terminal"
+---
+
+[Codex CLI](https://github.com/openai/codex) はデフォルトで OpenAI Responses プロトコル経由でリクエストを送信します。ツール呼び出し、ストリーミング出力、長文コンテキストでのコーディング安定性を確保するため、**DimiLinks コンソールでは [Magpie](https://usemagpie.ai/) 経由で Codex CLI を接続することを統一推奨しています**。Magpie が Codex リクエストを DimiLinks で全量検証済みの Chat Completions 経路へ変換します。
+
+<Note>
+  **プロトコル状況について**：DimiLinks ゲートウェイ層には `/v1/responses` ルートが用意されていますが、Responses プロトコル直接接続は全モデルでの実測検証フェーズにあるため、コンソールのデフォルト直結方式としては採用していません。そのためコンソールでは GPT キーに CC Switch ボタンを表示せず、Magpie 連携ガイドを直接案内しています。
+</Note>
+
+## 推奨手順：Magpie 経由で Codex CLI を接続する
+
+<Steps>
+  <Step title="GPT グループの API キーを準備する">
+    [コンソール · API キー](https://dimilinks.com/console/token) でキーを作成し、以下のいずれかのグループを選択することを推奨します。
+    - `Open ai 特价 pro 不降智`（**最推奨**、倍率 0.3×、GPT-6.3 / 6.2 全系に対応）
+    - `Open ai 特价`（エコノミー枠、倍率 0.1×、日常利用に高コスパ）
+    - `Open ai  UltraFast`（超高速枠、倍率 0.45×、`ai` と `UltraFast` の間は**半角スペース 2 つ**）
+  </Step>
+
+  <Step title="Magpie へワンクリックインポートする">
+    コンソールで該当キー行を展開し、連携ガイドの **Add to Magpie** をクリックします（設定は URL `#` fragment 経由で安全に渡され、リモートサーバーへキーが送信されることはありません）。
+
+    Magpie 上で手動設定する場合は、以下のパラメータを入力してください。
+    - **Chat Completions Base URL**：`https://api-direct.dimilinks.com/v1`
+    - **API Key**：お客様の DimiLinks キー
+  </Step>
+
+  <Step title="Magpie 内で Codex CLI を紐付ける">
+    Magpie 内でインポートした DimiLinks プロバイダーを選択し、Codex CLI のデフォルト経路を Magpie ローカルゲートウェイ（Chat 変換モード）に向けたうえで、利用する GPT モデル（`gpt-6.3-astra` または `gpt-6.2-sol` を推奨）を指定します。
+  </Step>
+
+  <Step title="起動して動作を確認する">
+    ターミナルで直接実行します。
+
+    ```bash
+    codex
+    ```
+
+    簡単な指示（例：「カレントディレクトリの README を確認して要約して」）を送り、ストリーミング応答とツール実行が正常に動作することを確認します。
+  </Step>
+</Steps>
+
+## 推奨モデル
+
+| 用途 | 推奨モデル ID | 対応グループ |
+| --- | --- | --- |
+| 複雑なコーディング・大規模リファクタリング（最推奨） | `gpt-6.3-astra` | `Open ai 特价 pro 不降智` / `Open ai 特价` / `Open ai  UltraFast` |
+| 日常のコーディング・高速イテレーション | `gpt-6.2-sol` | `Open ai 特价 pro 不降智` / `Open ai 特价` / `Open ai  UltraFast` |
+| 代替フラッグシップ | `gpt-6.2-astra` | `Open ai 特价 pro 不降智` / `Open ai 特价` / `Open ai  UltraFast` |
+
+> コンテキストが 272K トークン以上に達すると長文コンテキスト段階課金が適用されます。全モデルと段階ルールは[モデルと料金一覧](/jp/models/overview)をご覧ください。
+
+## Chat Completions 対応の他クライアントを使う場合
+
+お使いのツールが標準の OpenAI Chat Completions プロトコルに直接対応している場合（OpenAI SDK、Cursor、Cline、Continue、Cherry Studio など）は、Magpie を経由せず以下を直接設定できます。
+
+- **Base URL**：`https://api-direct.dimilinks.com/v1`
+- **API Key**：お客様の DimiLinks キー
+
+詳細は[VS Code、Cursor および主要クライアント](/jp/integrations/ides-and-clients)をご覧ください。
+
+## よくある質問
+
+- **コンソールで GPT キーに CC Switch インポートボタンが表示されないのはなぜですか？**：未検証の Responses 直結エンドポイントへ Codex を誤設定するのを防ぐため、コンソールでは GPT キーを Magpie 連携ガイドへ統一しています。
+- **呼び出し時に `403 model_not_allowed` が返る**：キーのグループに対象モデルが含まれているか確認してください。例えば `Open ai  UltraFast` で現在開放されているのは `gpt-6.3-astra`、`gpt-6.2-astra`、`gpt-6.2-sol` の 3 モデルのみです。
+- **キー自体の正常性を切り分ける方法**：まず[クイックスタート](/jp/quickstart)の `curl` コマンドで `/v1/chat/completions` を直接テストし、キーとグループに問題がないことを確認してからローカルクライアント設定を見直してください。

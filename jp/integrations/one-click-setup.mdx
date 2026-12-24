@@ -1,0 +1,103 @@
+---
+title: "クライアントワンクリックインポート"
+description: "DimiLinks コンソールから Magpie（推奨）、CC Switch、Cherry Studio へキーをワンクリックでインポートする手順とプロトコル・パラメータ対照表。"
+icon: "share-from-square"
+---
+
+DimiLinks コンソール（[API キー](https://dimilinks.com/console/token)）では、各キーに対してすぐに使えるクイック連携機能を提供しています。キーのグループとモデルファミリーに応じて正しいゲートウェイ URL を自動でマッチングするため、手入力時の `/v1` の付け忘れや重複を防げます。
+
+## 3 つのインポート方式の比較
+
+| クライアント | 適用シーン | コンソール入口の仕様 | 受け渡しプロトコル |
+| --- | --- | --- | --- |
+| **Magpie（最推奨）** | 複数の AI ツールを一元管理（特に **Codex CLI** や複数モデル切替） | すべてのキーに対応。キー詳細欄から連携ガイドを開きワンクリック遷移 | `https://usemagpie.ai/import#...`（キーは URL `#` fragment のみに含まれ、サーバーへ送信されません） |
+| **CC Switch** | Claude Code / Gemini CLI のローカル設定を素早く切り替え | **Claude** および **Gemini** キーに表示（GPT キーは Magpie へ統一案内） | `ccswitch://v1/import?...` |
+| **Cherry Studio** | デスクトップ向け万能チャット・ナレッジベースクライアント | 各種キーのモデルファミリーに応じて対応設定を生成 | `cherrystudio://providers/api-keys?v=1&data=...` |
+
+## 1. Magpie ワンクリックインポート（最推奨）
+
+[Magpie](https://usemagpie.ai/) を利用すると API プロバイダーを一元管理でき、Codex CLI などのツールからのリクエストも DimiLinks で安定検証済みの Chat Completions および Anthropic 経路へ自動適合させられます。
+
+### 操作手順
+
+1. [コンソール · API キー](https://dimilinks.com/console/token) を開き、対象のキー行を展開します。
+2. 連携ガイドをクリックし、プロトコル URL とモデル範囲を確認したうえで **Add to Magpie** をクリックしてワンクリックインポートします。
+3. ブラウザで Magpie のインポート画面が開くため、ローカルに保存を完了します。
+
+### インポートリンク構造
+
+```text
+https://usemagpie.ai/import#name=DimiLinks&id=dimilinks-key-42&chat=https%3A%2F%2Fapi-direct.dimilinks.com%2Fv1&anthropic=https%3A%2F%2Fapi-direct.dimilinks.com%2F&key=sk-...
+```
+
+| Fragment パラメータ | 説明 |
+| --- | --- |
+| `name` | プロバイダー表示名（最大 80 文字。未命名時のデフォルトは `DimiLinks #<id>`） |
+| `id` | 一意識別子。形式は `dimilinks-key-<token_id>` |
+| `chat` | OpenAI Chat Completions URL：`https://api-direct.dimilinks.com/v1` |
+| `anthropic` | Anthropic ネイティブ URL：`https://api-direct.dimilinks.com/` |
+| `models` | 任意。キーでモデル許可リストが有効な場合にカンマ区切りで付与されます |
+| `key` | お客様の DimiLinks API キー（`#` fragment 内に格納されるため、ブラウザがリモートの HTTP サーバーへ送信することはありません） |
+
+<Note>
+  DimiLinks の Responses API 直接接続は全モデルでの実測検証中のため、Magpie インポートリンクでは検証完了済みの `chat` と `anthropic` プロトコルのみを宣言しています。Magpie 内で Codex の接続先を Chat 経路に向ければ安定して利用できます。
+</Note>
+
+## 2. CC Switch ワンクリックインポート（Claude / Gemini）
+
+`Claude Code  MAX` または `Gemini` グループに紐付いた（あるいは該当モデルファミリーに限定された）キーでは、コンソールに **CC Switch へインポート** ボタンが表示されます。
+
+### Deep Link 構造
+
+```text
+ccswitch://v1/import?resource=provider&app=claude&name=My%20Claude&apiKey=sk-...&endpoint=https%3A%2F%2Fapi-direct.dimilinks.com%2F
+```
+
+| パラメータ | 説明 |
+| --- | --- |
+| `resource` | `provider` 固定 |
+| `app` | `claude` または `gemini`（OpenAI 互換設定を手動構築する場合は `codex` も指定可能） |
+| `name` | CC Switch 上で表示されるプロバイダー名 |
+| `apiKey` | DimiLinks API キー |
+| `endpoint` | 対象プロトコルに対応するゲートウェイ URL（下表参照。ネイティブプロトコルは末尾 `/` 付き） |
+| `model` | 任意。キーが 1 モデルのみに限定され、対象 `app` と一致する場合に自動付与されます |
+
+## 3. Cherry Studio ワンクリックインポート
+
+コンソールが生成する Deep Link の形式は以下のとおりです。
+
+```text
+cherrystudio://providers/api-keys?v=1&data=<urlsafe-base64>
+```
+
+`data` には以下の JSON を URL-safe Base64 エンコードした文字列が入ります。
+
+```json
+{
+  "id": "dimilinks-token-42",
+  "name": "DimiLinks",
+  "apiKey": "sk-...",
+  "baseUrl": "https://api-direct.dimilinks.com/v1",
+  "type": "anthropic"
+}
+```
+
+## クライアント・プロトコル別 URL 対照表
+
+クライアントによって末尾スラッシュや `/v1` の連結挙動が若干異なります。コンソールのワンクリックインポートは以下のルールに厳密に従って生成されます（手動設定時も同じルールに従ってください）。
+
+| キーのモデルファミリー | CC Switch `app` | CC Switch `endpoint` | Cherry Studio `type` | Cherry Studio `baseUrl` |
+| --- | --- | --- | --- | --- |
+| Claude シリーズ | `claude` | `https://api-direct.dimilinks.com/` | `anthropic` | `https://api-direct.dimilinks.com/v1` |
+| Gemini シリーズ | `gemini` | `https://api-direct.dimilinks.com/` | `gemini` | `https://api-direct.dimilinks.com/` |
+| GPT / 中国系 / 汎用 | *(Magpie 利用を推奨)* | `https://api-direct.dimilinks.com/v1` | `openai` | `https://api-direct.dimilinks.com/v1` |
+
+<Tip>
+  Claude ネイティブ SDK や Claude Code で環境変数を手動設定する場合、`ANTHROPIC_BASE_URL` には引き続き `https://api-direct.dimilinks.com/`（`/v1` なし）を設定してください。上表で Cherry Studio の `baseUrl` に `/v1` が付いているのは、Cherry Studio 独自のパス連結仕様に合わせたものです。
+</Tip>
+
+## インポート失敗時のトラブルシューティング
+
+- **クリックしても反応しない**：ローカルに対象クライアントが未インストールであるか、ブラウザがカスタムスキーム（`ccswitch://` / `cherrystudio://`）の起動をブロックしています。
+- **CC Switch にインポートした設定が見当たらない**：CC Switch はツールごとにタブが分かれているため（Claude / Gemini それぞれ独立）、該当するツールタブに切り替えて確認してください。
+- **接続テストで `403` が返る**：キーの所属グループと選択したモデルが一致していません。[モデルと料金一覧](/jp/models/overview)で所属グループをご確認ください。

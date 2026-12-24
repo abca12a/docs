@@ -1,87 +1,128 @@
 ---
-title: "認証"
-description: "Bearer Token で DimiLinks のすべての API を呼び出します。"
+title: "認証とセキュリティ（Authentication）"
+description: "DimiLinks が対応する Bearer、x-api-key、x-goog-api-key の認証方式、トークン権限ポリシー、公式 SDK の接続方法。"
 icon: "key"
 ---
 
-DimiLinks の認証が必要なモデル API は、統一されたリクエスト URL `https://api-direct.dimilinks.com/v1` と同じ Bearer キーを使用します。OpenAI 互換 SDK では、この base URL をそのまま使用します。Anthropic 公式 SDK では `https://api-direct.dimilinks.com/` を指定し、SDK に `/v1/messages` を自動追加させてください。
+DimiLinks の保護されたすべてのモデル API は、コンソールで発行した共通の API キー（`sk-...` 形式）を使用し、各プロトコルの慣例に合わせた複数のリクエストヘッダー認証に対応しています。
 
-リクエストヘッダー：
+## 対応する認証方式
 
-```http
-Authorization: Bearer <DIMILINKS_API_KEY>
-Content-Type: application/json
-```
+| 対象範囲 | 推奨の指定方法 | 互換記法 |
+| --- | --- | --- |
+| すべての `/v1/*` API | `Authorization: Bearer <DIMILINKS_API_KEY>` | — |
+| Anthropic `/v1/messages` および `/v1/models` | `Authorization: Bearer <DIMILINKS_API_KEY>` | `x-api-key: <DIMILINKS_API_KEY>`（`anthropic-version: 2023-06-01` と併用） |
+| Gemini `/v1beta/models/*` および `/v1/models` | `x-goog-api-key: <DIMILINKS_API_KEY>` | `Authorization: Bearer <DIMILINKS_API_KEY>` または `?key=<DIMILINKS_API_KEY>` |
 
-## 例
+<Warning>
+  本番環境ではリクエストヘッダー（`Authorization`、`x-api-key`、`x-goog-api-key`）を優先的に使用してください。リバースプロキシ、CDN、閲覧履歴などに平文で記録されるのを防ぐため、URL クエリパラメータ `?key=` への埋め込みは極力避けてください。
+</Warning>
+
+## 最小疎通確認コマンド
 
 ```bash
-# OpenAI 互換エンドポイント
+# 1. OpenAI 互換認証の確認
 curl "https://api-direct.dimilinks.com/v1/models" \
   -H "Authorization: Bearer $DIMILINKS_API_KEY"
 
-# Anthropic ネイティブエンドポイント
+# 2. Anthropic ネイティブ認証の確認（Claude Code  MAX グループのキーが必要）
 curl "https://api-direct.dimilinks.com/v1/messages" \
-  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -H "x-api-key: $DIMILINKS_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-sonnet-5",
+    "model": "claude-sonnet-5-6",
     "max_tokens": 64,
     "messages": [{"role": "user", "content": "ping"}]
   }'
+
+# 3. Gemini ネイティブ認証の確認（Gemini グループのキーが必要）
+curl "https://api-direct.dimilinks.com/v1beta/models/gemini-4-neon:generateContent" \
+  -H "x-goog-api-key: $DIMILINKS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contents": [{"role": "user", "parts": [{"text": "ping"}]}]
+  }'
 ```
 
-## セキュリティに関する推奨事項
+## 主要公式 SDK の設定
 
-- キーはサーバー側の環境変数、Secrets Manager、KMS に保存し、フロントエンドのソースコードやクライアントの配布パッケージには含めないでください。
-- エンドユーザーからのリクエストはサーバーで中継し、キーをブラウザに公開しないでください。
-- リポジトリの `.env` ファイルを `.gitignore` に追加し、キーをスクリーンショットやログに記録しないでください。
-- 漏えいを確認した場合は、コンソールですぐに古いキーを無効化し、新しいキーを作成してください。
+<Tabs>
+  <Tab title="OpenAI SDK (Python)">
+    ```python
+    import os
+    from openai import OpenAI
 
-## 公式 SDK から直接接続する
+    client = OpenAI(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        base_url="https://api-direct.dimilinks.com/v1",
+    )
 
-DimiLinks は OpenAI および Anthropic の公式 SDK プロトコルと互換性があります。base URL を DimiLinks に変更するだけで利用できます。
+    resp = client.chat.completions.create(
+        model="gpt-6.3-astra",
+        messages=[{"role": "user", "content": "こんにちは"}],
+    )
+    print(resp.choices[0].message.content)
+    ```
+  </Tab>
+  <Tab title="Anthropic SDK (Python)">
+    ```python
+    import os
+    from anthropic import Anthropic
 
-OpenAI Python SDK：
+    client = Anthropic(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        base_url="https://api-direct.dimilinks.com/",
+    )
 
-```python
-from openai import OpenAI
+    msg = client.messages.create(
+        model="claude-sonnet-5-6",
+        max_tokens=1024,
+        messages=[{"role": "user", "content": "こんにちは"}],
+    )
+    print(msg.content[0].text)
+    ```
+  </Tab>
+  <Tab title="Google GenAI SDK (Python)">
+    ```python
+    import os
+    from google import genai
+    from google.genai import types
 
-client = OpenAI(
-    api_key="sk-...",
-    base_url="https://api-direct.dimilinks.com/v1",
-)
+    client = genai.Client(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        http_options=types.HttpOptions(base_url="https://api-direct.dimilinks.com"),
+    )
 
-response = client.chat.completions.create(
-    model="gpt-5.5",
-    messages=[{"role": "user", "content": "こんにちは"}],
-)
-```
-
-Anthropic Python SDK：
-
-```python
-from anthropic import Anthropic
-
-client = Anthropic(
-    api_key="sk-...",
-    base_url="https://api-direct.dimilinks.com/",
-)
-
-response = client.messages.create(
-    model="claude-sonnet-5",
-    max_tokens=1024,
-    messages=[{"role": "user", "content": "こんにちは"}],
-)
-```
+    resp = client.models.generate_content(
+        model="gemini-4-neon",
+        contents="こんにちは",
+    )
+    print(resp.text)
+    ```
+  </Tab>
+</Tabs>
 
 <Note>
-  Anthropic SDK の `base_url` は `https://api-direct.dimilinks.com/` を指定してください。SDK が内部で `/v1/messages` を自動的に付加するため、ここに `/v1` を含めると `/v1/v1/messages` になります。
+  Anthropic 公式 SDK の `base_url` には必ず `https://api-direct.dimilinks.com/`（`/v1` なし）を指定してください。SDK が `/v1/messages` を自動連結するため、`/v1` を付けると `/v1/v1/messages` への誤リクエストになります。
 </Note>
 
-## 画像 / 動画の結果リンク
+## トークン単位の権限・上限制御
 
-- 画像の署名付きリンクは `/p/img/...` の形式で、URL に有効期限と署名パラメータを含みます。Bearer を追加する**必要はありません**。
-- 動画の結果リンクは `/v1/videos/{task_id}/content` の形式で、Bearer が**必要です**。サーバー側でプロキシしてから配信することもできます。
-- リンクの有効期限が切れた場合は、タスクを再度照会してください。
+基本的な認証に加えて、各トークンには [コンソール · API キー](https://dimilinks.com/console/token) から以下のポリシーを個別に設定できます（詳細は[コンソールとキー管理](/jp/guides/console-and-keys)を参照）。
+
+- **グループ認可とモデル許可リスト**：キーがアクセスできるグループやモデル集合を限定します。
+- **日次 / 週次 / 月次の周期利用枠**：周期ごとに自動リセットされ、総利用枠上限と併用できます。
+- **送信元 IP 許可リスト（`allow_ips`）**：指定した送信元 IP からの呼び出しのみを許可します。
+- **残高照会権限（`allow_user_quota_query`）**：そのキーで所属アカウントの利用枠照会を許可するかどうかを制御します。
+
+## メディア出力 URL における認証の違い
+
+- **画像署名付き直リンク**（`https://lmage2.dimilinks.com/p/img/...`）：URL 自体に `exp` と `sig` の署名パラメータが含まれており（有効期限は約 24 時間）、Bearer ヘッダー**不要**でアクセスできます。
+- **生成動画ダウンロード**（`GET /v1/videos/{task_id}/content`）：`Authorization: Bearer <DIMILINKS_API_KEY>` が**必須**です。サーバー側でダウンロードまたは中継してからエンドユーザーへ配信してください。
+
+## セキュリティのベストプラクティス
+
+- API キーはサーバー側の環境変数、Secrets Manager、または KMS のみに保管し、フロントエンドの静的アセットやクライアント配布パッケージには絶対に含めないでください。
+- `.env` を `.gitignore` に追加し、リポジトリへのコミットやログ・サポートチケットのスクリーンショットへの混入を防いでください。
+- 漏洩が疑われる場合は、直ちにコンソールで旧トークンを無効化または削除し、新しいトークンを発行してください。

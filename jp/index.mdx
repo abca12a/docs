@@ -1,70 +1,70 @@
 ---
-title: "DimiLinks API ドキュメント"
-description: "開発者向け：Claude / GPT によるテキスト対話、gpt-image-2 による画像生成、grok-imagine-video による動画生成。"
+title: "DimiLinks 開発者ドキュメント"
+description: "GPT-6.3、Claude 5.6、Gemini 4、中国系主力モデルに加え、1K〜8K 画像生成や Seedance / Wan 動画生成 API を統一ゲートウェイから呼び出せます。"
 icon: "sparkles"
 ---
 
-DimiLinks は、OpenAI および Anthropic と同じ感覚で利用できる統一 API を提供します。1 つの Bearer キーで Claude、GPT などのテキストモデルを呼び出し、`gpt-image-2` の画像タスクや `grok-imagine-video` の動画タスクを送信できます。
+DimiLinks は統一マルチモーダルモデル API ゲートウェイを提供しており、**OpenAI Chat Completions**、**Anthropic Messages**、**Gemini ネイティブ `/v1beta`** プロトコルに完全準拠しています。さらに、1K〜8K 画像生成・編集や Seedance / Wan 統一非同期動画生成にも対応しています。コンソールで発行した API キーを使って、サーバーサイドコードや主要な AI コーディングツールからグループ単位で全モデルをオンデマンドに呼び出せます。
 
 <Note>
-  画像と動画の生成には非同期フローを推奨します。タスクを送信した後、タスク API で結果をポーリングしてください。
+  DimiLinks ではグループごとに利用可能なモデルと倍率を設定しています。初回リクエストで `403 model_not_allowed` を避けるため、キー作成時に対象モデルの所属グループをご確認ください。実行時は公開エンドポイント `GET https://api-direct.dimilinks.com/api/pricing` から最新のグループと料金をいつでも取得できます。
 </Note>
 
 <Columns cols={2}>
-  <Card title="クイックスタート" icon="rocket" href="/jp/quickstart">
-    短い curl の例で認証と最初の対話リクエストを確認します。
+  <Card title="5 分クイックスタート" icon="rocket" href="/jp/quickstart">
+    curl、Python、または Node.js を使って初回のチャット呼び出しとストリーミング応答を実行します。
   </Card>
-  <Card title="対話 / Chat completions" icon="message" href="/jp/api-reference/chat/completions">
-    OpenAI 形式のプロトコルで GPT、Claude などのテキストモデルを呼び出します。
+  <Card title="クライアントワンクリック連携" icon="plug" href="/jp/integrations/one-click-setup">
+    Magpie、CC Switch、Cherry Studio 経由で Claude Code、Codex CLI、Gemini CLI、主要 IDE に接続します。
   </Card>
-  <Card title="Anthropic Messages" icon="brain" href="/jp/api-reference/chat/anthropic-messages">
-    Anthropic ネイティブプロトコルのエンドポイントから、Claude の全モデルを呼び出します。
+  <Card title="モデルと料金一覧" icon="table-cells" href="/jp/models/overview">
+    稼働中の全 63 モデル、9 グループの倍率、8K 画像生成、秒単位・回数単位の動画課金マトリクスを確認できます。
   </Card>
-  <Card title="テキストから画像 / gpt-image-2" icon="image" href="/jp/api-reference/images/gpt-image-2/generation">
-    1K / 2K / 4K の画像生成、編集、非同期タスク照会に対応します。
-  </Card>
-  <Card title="テキストから動画 / grok-imagine-video" icon="film" href="/jp/api-reference/videos/grok-imagine-video/generation">
-    6～20 秒の短い動画を、テキストまたは参照画像から生成できます。
-  </Card>
-  <Card title="IDE / CLI 連携" icon="laptop-code" href="/jp/api-reference/integrations/ccswitch">
-    Claude Code、Codex CLI、Cursor、Continue、Cherry Studio などに対応します。
+  <Card title="API リファレンス" icon="terminal" href="/jp/api-reference/introduction">
+    OpenAI、Anthropic、Gemini ネイティブプロトコル、および画像・動画の非同期タスク API を網羅しています。
   </Card>
 </Columns>
 
-## リクエスト URL
+## コアリクエストドメイン仕様
 
-DimiLinks のモデル API は、すべて次のリクエスト URL を使用します。
+すべての公開 API は統一ゲートウェイドメイン `https://api-direct.dimilinks.com` で提供されています。違いは各 SDK やクライアントがバージョンプレフィックスを自動付与するかどうかのみです。
+
+| プロトコル / クライアント種別 | 設定する Base URL | 実際の完全パス例 |
+| --- | --- | --- |
+| OpenAI 互換 SDK / 汎用 HTTP クライアント | `https://api-direct.dimilinks.com/v1` | `POST /v1/chat/completions` |
+| Anthropic 公式 SDK / Claude Code | `https://api-direct.dimilinks.com/` | `POST /v1/messages` |
+| Gemini ネイティブ SDK / Gemini CLI | `https://api-direct.dimilinks.com/` | `POST /v1beta/models/{model}:generateContent` |
+| 公開料金カタログ（認証不要） | `https://api-direct.dimilinks.com` | `GET /api/pricing` |
+
+<Warning>
+  Anthropic 公式 SDK と Claude Code は自動的に `/v1/messages` を連結するため、`base_url` には必ず `https://api-direct.dimilinks.com/`（`/v1` なし）を指定してください。`/v1` を付けると `/v1/v1/messages` への誤ったリクエストになります。
+</Warning>
+
+## コアエンドポイント一覧
 
 ```text
-https://api-direct.dimilinks.com/v1
+GET  https://api-direct.dimilinks.com/api/pricing                            # 公開グループ・モデル・課金仕様の真値（認証不要）
+GET  https://api-direct.dimilinks.com/v1/models                              # 現在のキーで利用可能なモデル一覧
+POST https://api-direct.dimilinks.com/v1/chat/completions                    # テキストチャット（OpenAI 互換プロトコル）
+POST https://api-direct.dimilinks.com/v1/messages                            # テキストチャット（Anthropic ネイティブプロトコル）
+POST https://api-direct.dimilinks.com/v1beta/models/{model}:generateContent  # テキストチャット（Gemini ネイティブプロトコル）
+POST https://api-direct.dimilinks.com/v1/images/generations?async=true       # 画像生成（非同期送信を推奨）
+POST https://api-direct.dimilinks.com/v1/images/edits                        # 画像編集（Multipart アップロード）
+GET  https://api-direct.dimilinks.com/v1/tasks/{task_id}                     # 画像非同期タスク照会
+POST https://api-direct.dimilinks.com/v1/videos                              # 動画生成（Seedance / Wan 統一非同期送信）
+GET  https://api-direct.dimilinks.com/v1/videos/{task_id}                    # 動画タスク照会
+GET  https://api-direct.dimilinks.com/v1/videos/{task_id}/content            # 生成動画ダウンロード（Bearer 認証必須）
 ```
 
-OpenAI 互換 API では、この値をそのまま base URL に指定できます。Anthropic 公式 SDK や Claude Code などのネイティブクライアントは `/v1/messages` を自動的に追加するため、これらの `base_url` には `https://api-direct.dimilinks.com/` を指定してください。これにより、誤った `/v1/v1/messages` へのリクエストを防げます。どちらの設定も同じドメインと Bearer キーを使用します。
+## プラットフォーム製品エントリ
 
-## 推奨フロー
+開発者向け API に加え、DimiLinks サイトではすぐに使える Web 機能も提供しています。
 
-```text
-POST https://api-direct.dimilinks.com/v1/chat/completions          # 対話（OpenAI 互換、プログラミング用途に推奨）
-POST https://api-direct.dimilinks.com/v1/messages                  # 対話（Anthropic ネイティブプロトコル）
-POST https://api-direct.dimilinks.com/v1/images/generations?async=true  # 画像：非同期送信
-POST https://api-direct.dimilinks.com/v1/videos/generations             # 動画：非同期送信（デフォルトで非同期）
-GET  https://api-direct.dimilinks.com/v1/tasks/{task_id}                # 画像 / 動画タスク共通の照会
-```
-
-## よく使うページ
-
-| 機能 | ページ |
-| --- | --- |
-| 認証方法 | [認証](/jp/api-reference/authentication) |
-| モデルの照会 | [モデル一覧](/jp/api-reference/models) |
-| 最新モデルの選択 | [モデルの選択と更新](/jp/api-reference/model-guide) |
-| テキスト対話（OpenAI 互換） | [Chat completions](/jp/api-reference/chat/completions) |
-| テキスト対話（Anthropic ネイティブ） | [Anthropic Messages](/jp/api-reference/chat/anthropic-messages) |
-| 画像生成 | [画像を生成](/jp/api-reference/images/gpt-image-2/generation) |
-| 画像編集 | [画像を編集](/jp/api-reference/images/gpt-image-2/edits) |
-| 動画生成 | [動画を生成](/jp/api-reference/videos/grok-imagine-video/generation) |
-| タスク照会 | [画像タスクを取得](/jp/api-reference/images/gpt-image-2/tasks) |
-| Claude Code 連携 | [Claude Code](/jp/api-reference/integrations/claude-code) |
-| Codex / Cursor / IDE 連携 | [Codex CLI](/jp/api-reference/integrations/codex-cli) · [VS Code とその他の IDE](/jp/api-reference/integrations/vscode-and-ides) |
-| ローカルクライアントへのワンクリックインポート | [CC Switch / Cherry Studio](/jp/api-reference/integrations/ccswitch) |
-| エラー形式 | [エラー](/jp/api-reference/errors) |
+| エントリ | URL | 用途 |
+| --- | --- | --- |
+| 公式サイトトップ | [dimilinks.com](https://dimilinks.com) | 製品概要と最新情報 |
+| 公開モデル広場・料金表 | [dimilinks.com/pricing](https://dimilinks.com/pricing) | グループ別のモデル絞り込み、リアルタイム倍率・料金計算 |
+| コンソール | [dimilinks.com/console](https://dimilinks.com/console) | API キー管理（`/console/token`）、請求・チャージ、利用ログ、設定 |
+| オンライン制作スタジオ | [dimilinks.com/create](https://dimilinks.com/create) | ブラウザから直接マルチモーダル画像・動画生成を体験 |
+| 無限キャンバス・作品ライブラリ | [dimilinks.com/console/canvas](https://dimilinks.com/console/canvas) | ノードベースのビジュアル制作ワークフローと[作品ライブラリ](https://dimilinks.com/console/library)管理 |
+| サービス稼働状況・更新履歴 | [dimilinks.com/status](https://dimilinks.com/status) | 各サービスのリアルタイム稼働状況と[変更履歴](https://dimilinks.com/changelog)を確認 |

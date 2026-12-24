@@ -1,0 +1,64 @@
+---
+title: "Gemini CLI 連携"
+description: "Gemini CLI を DimiLinks の Gemini 4 Neon / Carbon / Hydrogen および Gemini 3.8 Flash モデルに接続します。"
+icon: "gem"
+---
+
+DimiLinks では **Gemini ネイティブ `/v1beta` プロトコル**と **OpenAI 互換プロトコル**の両エンドポイントを完全開放しており、Google 公式 [Gemini CLI](https://github.com/google-gemini/gemini-cli) や Gemini ネイティブ対応のデスクトップ・IDE ツールを直接接続できます。
+
+## API キーの準備
+
+[コンソール · API キー](https://dimilinks.com/console/token) でグループ **`Gemini`**（倍率 0.5×）のキーを作成します。
+
+## 方法 1：CC Switch ワンクリックインポート（推奨）
+
+1. コンソールで `Gemini` グループに紐付いた（または `gemini-*` モデルに限定した）キー行を展開します。
+2. **CC Switch へインポート** をクリックすると、`app=gemini`、`endpoint=https://api-direct.dimilinks.com/` の Deep Link が自動生成されます。
+3. CC Switch で該当 Gemini プロバイダーに切り替えた後、Gemini CLI を起動します。
+
+詳細は[クライアントワンクリックインポート](/jp/integrations/one-click-setup)をご覧ください。
+
+## 方法 2：環境変数を手動設定する
+
+ターミナルで Gemini ネイティブゲートウェイ URL と API キーを設定します。
+
+<Tabs>
+  <Tab title="macOS / Linux (Bash / Zsh)">
+    ```bash
+    export GOOGLE_GEMINI_BASE_URL="https://api-direct.dimilinks.com/"
+    export GEMINI_API_KEY="sk-..."
+    gemini
+    ```
+  </Tab>
+  <Tab title="Windows (PowerShell)">
+    ```powershell
+    $env:GOOGLE_GEMINI_BASE_URL = "https://api-direct.dimilinks.com/"
+    $env:GEMINI_API_KEY = "sk-..."
+    gemini
+    ```
+  </Tab>
+</Tabs>
+
+ゲートウェイは `x-goog-api-key` ヘッダー、`Authorization: Bearer` ヘッダー、`?key=` クエリパラメータのすべてに対応しているため、Gemini CLI のデフォルト動作でそのまま認証を通過します。
+
+## 稼働中の Gemini モデル
+
+| 用途 | モデル ID | 対応プロトコル |
+| --- | --- | --- |
+| 総合主力・コード開発 | `gemini-4-neon` | Gemini `/v1beta`、OpenAI `/v1/chat/completions` |
+| 複雑で深い推論 | `gemini-4-carbon` | Gemini `/v1beta`、OpenAI `/v1/chat/completions` |
+| バランス重視の高コスパ | `gemini-4-hydrogen` | Gemini `/v1beta`、OpenAI `/v1/chat/completions` |
+| 高速・低遅延応答 | `gemini-3.8-flash` | Gemini `/v1beta`、OpenAI `/v1/chat/completions` |
+
+## OpenAI 互換クライアントから Gemini を呼び出す
+
+お使いのツールが `/v1beta` ネイティブプロトコルに未対応の場合でも、OpenAI 互換エンドポイントから上記 4 モデルを呼び出せます。
+
+- **Base URL**：`https://api-direct.dimilinks.com/v1`
+- **API Key**：`Gemini` グループに紐付いた DimiLinks キー
+- **Model**：`gemini-4-neon`（またはその他の稼働中 Gemini モデル）
+
+## 注意事項
+
+- **`:countTokens` が `404` を返す件について**：DimiLinks の `/v1beta` ネイティブエンドポイントは `:generateContent`、`:streamGenerateContent`、`GET /v1beta/models` に対応していますが、`:countTokens` エンドポイントは提供していません。クライアントログに `countTokens 404` が出力されても仕様どおりの挙動であり、通常のチャットやストリーミング呼び出しには影響しません。詳細は[Gemini ネイティブチャット](/jp/api-reference/gemini/generate-content)をご覧ください。
+- **`403 model_not_allowed`**：キーのグループが `Gemini` であることを確認してください。別グループのキーでは Gemini テキストモデルを呼び出せません。

@@ -1,0 +1,95 @@
+---
+title: "画像編集（Edits · Multipart）"
+description: "POST /v1/images/edits でローカル参照画像ファイルをアップロードして画像編集・複数画像合成を行います。各モデルの参照画像上限と n の制約も網羅しています。"
+openapi: "POST /v1/images/edits"
+icon: "wand-magic-sparkles"
+---
+
+`POST /v1/images/edits` は `multipart/form-data` によるファイルアップロードを受け付けます。サーバー側からローカル画像バイナリを直接送信してスタイル変換、部分編集、複数画像合成を行う用途に適しています。
+
+<Tip>
+  参照画像がすでに公開 HTTPS URL または Data URL である場合は、[画像生成（Generations）](/jp/api-reference/images/generations)で `image_urls` と `?async=true` を組み合わせる方式を優先してください。転送負荷が軽く、非同期ポーリングも制御しやすくなります。
+</Tip>
+
+## リクエスト URL
+
+```http
+POST https://api-direct.dimilinks.com/v1/images/edits
+Content-Type: multipart/form-data
+Authorization: Bearer <DIMILINKS_API_KEY>
+```
+
+参照画像ファイルを最低 1 枚アップロードしてください（1 ファイル最大 **20 MB**）。
+
+## 単一画像編集のサンプル
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/images/edits" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -F "model=gpt-image-2.5-flare" \
+  -F "prompt=人物の主体とポーズを維持したまま、背景をレトロフィルム調の海辺の夕暮れに差し替える" \
+  -F "size=16:9" \
+  -F "resolution=2k" \
+  -F "quality=high" \
+  -F "n=1" \
+  -F "image=@/path/to/reference.png"
+```
+
+## 複数画像合成のサンプル
+
+複数画像を合成する場合は `image[]` を繰り返してアップロードします（対象モデルの参照画像上限を超えないようご注意ください）。
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/images/edits" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -F "model=gpt-image-2.5-ext-flare" \
+  -F "prompt=3枚の参照画像の配色と質感を融合し、統一感のあるEC向けメインビジュアルを生成する" \
+  -F "size=1:1" \
+  -F "resolution=2k" \
+  -F "n=1" \
+  -F "image[]=@/path/to/ref-1.png" \
+  -F "image[]=@/path/to/ref-2.png" \
+  -F "image[]=@/path/to/ref-3.png"
+```
+
+## 対応するファイルフォームフィールド
+
+| フォームフィールド | 説明 |
+| --- | --- |
+| `image` | 単一ファイルアップロード（推奨）。 |
+| `image[]` | 複数ファイル配列アップロード（推奨）。 |
+| `images` / `images[]` | 複数ファイル互換フィールド。 |
+| `image_1`、`image_2` … | 連番付き複数ファイル互換フィールド。 |
+| `mask` | 任意のマスクファイル。 |
+
+## モデル別の参照画像上限・追加料金・`n` 制約
+
+`/v1/images/edits` は `/v1/images/generations` と完全に同一のモデル機能テーブルおよび `400` 厳格バリデーションを共有しています。
+
+| ユースケース | 推奨モデル | 参照画像上限 | 参照画像単価 | 最大 `n` | 注意点 |
+| --- | --- | ---: | --- | --- | --- |
+| 参照画像 1 枚の高精細レタッチ | `gpt-image-2.6-flare` / `sunburst` | **1 枚** | +¥0.06/枚 | 4 | 2 枚以上指定すると即座に `400` になります |
+| 参照画像 2〜9 枚かつ複数枚出力 | `gpt-image-2.5-flare` / `sunburst` | 9 枚 | +¥0.06/枚 | 4（1k〜4k） | 10 枚以上は `-ext` シリーズを使用してください |
+| 参照画像 2〜9 枚（参照画像料なし） | `gpt-image-2` | 9 枚 | 追加料金なし | `1k`: 1；`2k`/`4k`: 4 | — |
+| 参照画像 10〜15 枚の多画像合成（参照画像料なし） | `gpt-image-2.5-ext-*` / `gemini-nano-banana-2.1-ext` | **15 枚** | 追加料金なし | **1** 固定 | `n > 1` を渡すと即座に `400` になります |
+| 8K 超高精細 Image-to-Image | `gemini-nano-banana-3` / `gemini-nano-banana-3-ext` | 14 枚 | 通常版 +¥0.02/枚；ext なし | `8k` は **1** 固定 | `8k` で `n > 1` を渡すと即座に `400` になります |
+| 1K 専用エコノミー多画像合成 | `gpt-image-2.6-ext-*` / `gemini-3.1-flash-lite-image-ext` | **15 枚** | 追加料金なし | **1** 固定 | `2k`/`4k` を渡すと即座に `400` になります |
+
+## 成功レスポンス
+
+レスポンス構造は `/v1/images/generations` と同一です。
+
+```json
+{
+  "created": 1798080000,
+  "task_id": "task_xxx",
+  "data": [
+    {
+      "url": "https://lmage2.dimilinks.com/p/img/img_xxx/0?exp=1798166400000&sig=...",
+      "file_id": "file_xxx"
+    }
+  ]
+}
+```
+
+画像の署名付き直リンク仕様と有効期限については[非同期画像タスクの照会](/jp/api-reference/images/tasks)をご覧ください。

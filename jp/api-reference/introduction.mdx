@@ -1,46 +1,60 @@
 ---
-title: "API リファレンス"
-description: "DimiLinks 統一 API の基本情報とルーティング概要。"
+title: "API 概要とプロトコル境界"
+description: "DimiLinks 統一ゲートウェイ URL、正式開放プロトコル、非同期タスク経路、および予約ルートの仕様境界をまとめています。"
 icon: "terminal"
 ---
 
-## リクエスト URL
+すべての公開 API は `https://api-direct.dimilinks.com` に統一デプロイされており、コンソールで発行した共通の API キー体系によりグループ単位でルーティング・課金されます。
 
-すべての公開 API リクエストは `api-direct.dimilinks.com` を使用します。モデル API の推奨リクエスト URL は `https://api-direct.dimilinks.com/v1` で、認証が必要なモデル API は同じ Bearer キーを共有します。
+## Base URL 仕様
 
-| クライアントの種類 | 設定する Base URL | 動作 |
+| プロトコル体系 | クライアントに設定する Base URL | ゲートウェイ完全パス例 |
 | --- | --- | --- |
-| OpenAI 互換 SDK / 汎用 HTTP クライアント | `https://api-direct.dimilinks.com/v1` | `/chat/completions`、`/models`、`/images/*` などのルートを直接追加します |
-| Anthropic 公式 SDK / Claude Code | `https://api-direct.dimilinks.com/` | クライアントが `/v1/messages` を追加するため、`/v1` を重複させないでください |
+| OpenAI 互換（テキスト / 画像 / 動画 / モデル） | `https://api-direct.dimilinks.com/v1` | `POST /v1/chat/completions` |
+| Anthropic ネイティブ（Claude 全系） | `https://api-direct.dimilinks.com/` | `POST /v1/messages` |
+| Gemini ネイティブ（Gemini 全系） | `https://api-direct.dimilinks.com/` | `POST /v1beta/models/{model}:generateContent` |
+| 公開料金・稼働状況（認証不要） | `https://api-direct.dimilinks.com` | `GET /api/pricing` · `GET /api/status` |
 
-詳しくは [Authentication](/jp/api-reference/authentication) を参照してください。
+## 正式開放済みのコアルート
 
-## ルート概要
-
-| メソッド | 完全な URL | 説明 |
+| メソッド | 完全パス | プロトコルと用途 |
 | --- | --- | --- |
-| `GET` | `https://api-direct.dimilinks.com/v1/models` | 現在のキーで利用できるモデルを照会 |
-| `POST` | `https://api-direct.dimilinks.com/v1/chat/completions` | OpenAI 互換の対話。GPT に加え、Claude などのテキストモデルも OpenAI プロトコルで呼び出せます |
-| `POST` | `https://api-direct.dimilinks.com/v1/messages` | Anthropic ネイティブプロトコル。Claude SDK / Claude Code に推奨 |
-| `POST` | `https://api-direct.dimilinks.com/v1/images/generations` | テキストから画像を生成。JSON の参照画像拡張にも対応 |
-| `POST` | `https://api-direct.dimilinks.com/v1/images/edits` | multipart による画像からの生成と編集 |
-| `POST` | `https://api-direct.dimilinks.com/v1/videos/generations` | テキストまたは参照画像から動画を生成 |
-| `GET` | `https://api-direct.dimilinks.com/v1/tasks/{task_id}` | 画像・動画共通のタスク照会 |
-| `GET` | `https://api-direct.dimilinks.com/v1/videos/{task_id}/content` | 動画タスク結果への直接リンク（認証が必要） |
-| `GET` | `https://lmage2.dimilinks.com/p/img/{image_id}/{idx}` | 画像の署名付きリンク（Bearer は不要。URL に署名を含む） |
+| `GET` | `/api/pricing` | 公開グループ、モデルカタログ、課金ルール（認証不要） |
+| `GET` | `/v1/models` | 現在の API キーで利用可能なモデル一覧を照会（OpenAI / Anthropic / Gemini ヘッダー対応） |
+| `GET` | `/v1beta/models` | Gemini 形式で利用可能なモデル一覧を照会 |
+| `POST` | `/v1/chat/completions` | OpenAI 互換のテキストチャット、マルチモーダル、ツール呼び出し |
+| `POST` | `/v1/messages` | Anthropic ネイティブ Messages プロトコル（Prompt Caching、Tool Use、思考モード対応） |
+| `POST` | `/v1beta/models/{model}:generateContent` | Gemini ネイティブコンテンツ生成（ストリーミングは `:streamGenerateContent?alt=sse`） |
+| `POST` | `/v1/images/generations` | 統一画像生成（1K〜8K、複数画質設定、参照画像対応、`?async=true` 推奨） |
+| `POST` | `/v1/images/edits` | Multipart フォーム送信による参照画像編集 |
+| `GET` | `/v1/tasks/{task_id}` | 非同期画像タスクの状態と結果照会 |
+| `POST` | `/v1/videos` | 統一非同期動画生成（Seedance / Wan / HappyWan） |
+| `GET` | `/v1/videos/{task_id}` | 動画タスクの状態と進捗照会 |
+| `GET` | `/v1/videos/{task_id}/content` | 生成済み動画のダウンロード（Bearer 認証必須） |
+| `GET` | `https://lmage2.dimilinks.com/p/img/{id}/{idx}` | 画像の 24 時間署名付き直リンク配信（Bearer 不要） |
 
-## プロトコル形式
+## 非同期フローの推奨
 
-- テキスト対話：OpenAI / Anthropic 公式 SDK と互換性があり、base URL を変更するだけで利用できます。
-- 画像：レスポンスは OpenAI Images の形式に準拠し、`data[].url` は相対パス、HTTPS URL、Data URL のいずれかになります。
-- 動画：デフォルトで非同期処理です。送信後すぐに `task_id` が返され、`/v1/tasks/{task_id}` でポーリングします。
-
-## 推奨する非同期タスクフロー
+画像および動画生成は数十秒から数分かかることがあるため、ゲートウェイや HTTP クライアントの長時間接続タイムアウトを避ける目的で、本番環境では統一して非同期フローを利用することを推奨します。
 
 ```text
-POST https://api-direct.dimilinks.com/v1/images/generations?async=true   # 画像タスクを送信
-POST https://api-direct.dimilinks.com/v1/videos/generations              # 動画タスクを送信（常に非同期）
-GET  https://api-direct.dimilinks.com/v1/tasks/{task_id}                 # 共通タスク照会
+# 画像非同期フロー
+POST https://api-direct.dimilinks.com/v1/images/generations?async=true
+GET  https://api-direct.dimilinks.com/v1/tasks/{task_id}
+
+# 動画非同期フロー（デフォルトで非同期）
+POST https://api-direct.dimilinks.com/v1/videos
+GET  https://api-direct.dimilinks.com/v1/videos/{task_id}
+GET  https://api-direct.dimilinks.com/v1/videos/{task_id}/content
 ```
 
-画像と動画の生成時間は一定ではありません。非同期フローを使うことで、長時間接続、ゲートウェイのタイムアウト、ページを閉じたことによるタスク消失を回避できます。
+## 予約ルートと未全面開放プロトコルの境界
+
+ゲートウェイ層では一部の拡張プロトコル向けに標準互換ルートを予約していますが、現在の公開カタログで全モデル開放に至っていないものや実測検証中のものがあります。設計・選定時は以下の境界にご注意ください。
+
+| プロトコル / ルート | 現在のステータス | 推奨代替手段 |
+| --- | --- | --- |
+| `POST /v1/responses`（WebSocket 含む） | 直接接続プロトコルは全モデル実測検証中のため、コンソールでは直結推奨を未開放 | コーディングや Codex CLI は [Magpie](/jp/integrations/codex-cli) 経由で Chat Completions に変換するか、`/v1/chat/completions` を直接呼び出してください |
+| `/v1/embeddings`、`/v1/audio/*`、`/v1/rerank`、`/v1/realtime` | ゲートウェイに互換ルートを予約済みですが、現在の公開 `/api/pricing` には単独料金モデルが未掲載 | リアルタイムの利用可能範囲は常に `GET /api/pricing` を基準にしてください |
+| `/v1beta/models/{model}:countTokens` | 未実装（ゲートウェイは明示的に `404` を返却） | ローカルでトークン数を概算するか、本番レスポンスの `usageMetadata` から実績値を取得してください |
+| `/v1/images/variations`、`/v1/files`、`/v1/fine-tunes` | 未開放（呼び出すと未実装エラーを返却） | Image-to-Image には `/v1/images/generations`（`image_urls`）または `/v1/images/edits` をご使用ください |

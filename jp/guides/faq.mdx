@@ -1,0 +1,64 @@
+---
+title: "よくある質問とトラブルシューティング FAQ"
+description: "DimiLinks 連携で頻出するエラーと解決策：403 グループと二重スペース、/v1/v1/messages、画像生成 400 検証、参照画像上限、lmage2 ドメイン、料金キャッシュ。"
+icon: "circle-question"
+---
+
+このページでは、初回連携や本番運用で開発者が最も遭遇しやすいエラーと切り分けポイントをまとめています。HTTP ステータスコードの定義一覧は[エラー処理（Errors）](/jp/api-reference/errors)をご参照ください。
+
+## 1. なぜ `403 model_not_allowed` が返るのですか？
+
+`403` の大半はモデル提供終了ではなく、**グループの不一致**が原因です。
+
+1. **キーのグループと対象モデルの `enable_groups` に共通部分がない**：例えば `Open ai 特价 pro 不降智` グループのキーで `claude-sonnet-5-6`（`Claude Code  MAX` 所属）や `gpt-image-2`（`生图` 所属）を呼び出した場合です。コンソールで該当グループのキーを作成してください。
+2. **`group` を手動指定した際に二重スペースが抜けている**：現在、名前に**連続する半角スペース 2 つ**を含むグループが 2 つあります。
+   - `Claude Code  MAX`（`Code` と `MAX` の間に **半角スペース 2 つ**）
+   - `Open ai  UltraFast`（`ai` と `UltraFast` の間に **半角スペース 2 つ**）
+   半角スペース 1 つで入力すると即座に `403` になります。通常は **`group` を指定せず**キーに紐付いたグループを使うか、`GET /api/pricing` が返す文字列をそのまま渡してください。
+3. **モデル許可リストが有効になっている**：コンソールで該当キーの `model_limits_enabled` が対象モデルを許可しているか確認してください。
+
+## 2. なぜ Anthropic SDK / Claude Code で 404 になり、ログに `/v1/v1/messages` と出るのですか？
+
+OpenAI 互換エンドポイントの Base URL には `/v1` が必要（`https://api-direct.dimilinks.com/v1`）ですが、Anthropic 公式 SDK と Claude Code は**自動的に `/v1/messages` を末尾に付与します**。
+
+- 正しい設定：`ANTHROPIC_BASE_URL="https://api-direct.dimilinks.com/"`
+- 誤った設定：`ANTHROPIC_BASE_URL="https://api-direct.dimilinks.com/v1"`（`/v1/v1/messages` に連結されます）
+
+## 3. なぜ画像生成 API が即座に HTTP `400` を返すのですか？
+
+画像生成ゲートウェイは、`resolution`、`n`、および参照画像枚数に対して**事前の厳格バリデーション**を行っており、「高解像度料金を課金しながら低解像度を出力する」といったサイレントなダウングレードや切り捨てを行いません。
+
+- **未対応または未知の解像度**：例えば `0.5k` や `3k` を指定したり、`1k` のみ対応する `gpt-image-2.6-ext-flare` / `gemini-3.1-flash-lite-image-ext` に `2k`/`4k` を指定したりすると、即座に `400` になります。
+- **`n` がモデル上限を超過**：すべての `-ext` モデル、`nano-banana-pro`、および任意モデルの `8k` 設定は `n = 1` 固定です。`n > 1` を渡すと即座に `400` を返します。
+- **参照画像枚数が上限を超過**：モデルごとに上限が大きく異なります。例えば `gpt-image-2.6-flare` / `gpt-image-2.6-sunburst` は **1 枚**まで、`gpt-image-2` / `gpt-image-2.5` は 9 枚まで、`gemini-nano-banana-3` は 14 枚まで、各 `-ext` モデルは 15 枚までです。
+
+完全な制約一覧は[画像生成](/jp/api-reference/images/generations)および[モデルと料金一覧](/jp/models/overview)をご確認ください。
+
+## 4. なぜ画像生成結果の URL を開くとドメインを解決できないのですか？
+
+ドメインの先頭文字をご確認ください。**画像配信ドメインは `https://lmage2.dimilinks.com` であり、先頭は小文字のエル `l`（Lima）です。大文字の `I` や `i`（`image2`）ではありません。**
+
+- 正しい：`https://lmage2.dimilinks.com/p/img/...`
+- 誤り：`https://image2.dimilinks.com/p/img/...`
+
+なお、この署名付き URL には `exp` と `sig` パラメータが含まれているため `Authorization: Bearer` ヘッダーは不要です。有効期限は約 **24 時間**ですので、期限切れ後はタスクを再照会するか、あらかじめ自社のオブジェクトストレージへ保存してください。
+
+## 5. `/api/pricing` の `pricing_version` だけで永久キャッシュしてもよいですか？
+
+**いいえ、できません。** モデルカタログやグループ料金が変更されても、`pricing_version` フィールドが変わらない場合があります。
+
+推奨される実装方法：
+- **TTL による定期更新**を行ってください（例：10〜30 分ごとに `GET https://api-direct.dimilinks.com/api/pricing` を再取得）。
+- ローカルで差分判定を行いたい場合は、`pricing_version` だけで更新をスキップせず、レスポンスボディ全体または `data` + `group_ratio` のローカルハッシュを計算してください。
+
+## 6. コンソールで GPT キーに CC Switch ボタンが表示されないのはなぜですか？Codex CLI はどう接続しますか？
+
+Codex CLI はデフォルトで Responses プロトコルに依存しますが、DimiLinks の `/v1/responses` 直接接続は全モデルでの実測検証フェーズにあります。そのためコンソールでは GPT キーに対して統一的に **Magpie 経由での Codex 接続**を案内し、Magpie 側で Codex リクエストを安定検証済みの Chat Completions 経路へ変換することで安定した動作を保証しています。手順の詳細は[Codex CLI 連携](/jp/integrations/codex-cli)をご覧ください。
+
+## 7. Gemini の `:countTokens` を呼び出すと `404` が返るのはなぜですか？
+
+DimiLinks の `/v1beta` ネイティブプロトコルは現在 `:generateContent`、`:streamGenerateContent`、および `GET /v1beta/models` に完全対応していますが、`:countTokens` は未実装のため、意図しない課金リクエストを防ぐ目的で明示的に `404` を返します。ローカルのトークナイザで概算するか、本番レスポンスの `usageMetadata` から正確なトークン消費量を取得してください。
+
+## 8. 動画生成の送信がタイムアウトした場合、そのまま自動リトライしてもよいですか？
+
+**`POST /v1/videos` を無条件に自動リトライしないでください。** このエンドポイントは冪等ではないため、クライアント側でタイムアウトしてもサーバー側が正常に受付済みだった場合、再送信すると複数の動画タスクが作成され二重課金となります。送信リクエストのタイムアウトを長め（最低 30 秒以上）に設定し、ネットワーク切断が発生した場合は先に[コンソール · 利用ログ](https://dimilinks.com/console/logs)でタスクが生成済みでないか確認してください。
