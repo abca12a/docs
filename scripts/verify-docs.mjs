@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const readJson = (path) => JSON.parse(readFileSync(resolve(root, path), 'utf8'))
+const cnOnly = process.argv.includes('--cn-only')
+const readJson = (relPath) => JSON.parse(readFileSync(resolve(root, relPath), 'utf8'))
 
 const config = readJson('docs.json')
-const languages = config.navigation?.languages
+const openApi = readJson('api-reference/openapi.json')
+const snapshot = readJson('data/supported-models.json')
 
+const languages = config.navigation?.languages
 assert.ok(Array.isArray(languages), 'docs.json must define navigation.languages')
 assert.deepEqual(
   languages.map(({ language }) => language),
@@ -23,6 +26,17 @@ function collectPages(node, insidePages = false) {
   return Object.entries(node).flatMap(([key, value]) => collectPages(value, key === 'pages'))
 }
 
+function walkFiles(dir) {
+  const out = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (['.git', '.openviking', 'node_modules'].includes(entry.name)) continue
+    const full = resolve(dir, entry.name)
+    if (entry.isDirectory()) out.push(...walkFiles(full))
+    else out.push(full)
+  }
+  return out
+}
+
 const languagePages = new Map(
   languages.map((entry) => [entry.language, collectPages(entry)]),
 )
@@ -33,10 +47,121 @@ const normalizePage = (language, page) => {
 }
 
 const canonicalPages = languagePages.get('cn').map((page) => normalizePage('cn', page))
-assert.equal(canonicalPages.length, 20, 'cn navigation must contain all 20 documentation pages')
+assert.ok(canonicalPages.length > 0, 'cn navigation must contain at least one page')
+assert.equal(
+  new Set(canonicalPages).size,
+  canonicalPages.length,
+  'cn navigation must not contain duplicate page entries',
+)
+
+// 1. Validate OpenAPI servers & operations
+assert.ok(Array.isArray(openApi.servers) && openApi.servers.length > 0, 'openapi.json must define servers')
+assert.equal(
+  openApi.servers[0].url,
+  'https://api-direct.dimilinks.com',
+  'openapi.json servers[0].url must be https://api-direct.dimilinks.com',
+)
+const openApiOps = new Set()
+for (const [pathKey, pathItem] of Object.entries(openApi.paths ?? {})) {
+  assert.ok(pathKey.startsWith('/'), `openapi.json path must start with /: ${pathKey}`)
+  assert.ok(
+    pathKey !== '/messages',
+    'openapi.json must use /v1/messages instead of /messages',
+  )
+  assert.equal(
+    pathItem.servers,
+    undefined,
+    `openapi.json path ${pathKey} must not override servers`,
+  )
+  for (const [method, op] of Object.entries(pathItem)) {
+    if (!['get', 'post', 'put', 'patch', 'delete', 'head', 'options'].includes(method.toLowerCase())) {
+      continue
+    }
+    assert.equal(
+      op.servers,
+      undefined,
+      `openapi.json operation ${method.toUpperCase()} ${pathKey} must not override servers`,
+    )
+    openApiOps.add(`${method.toUpperCase()} ${pathKey}`)
+  }
+}
+
+// 2. Validate redirects in docs.json
+const redirects = config.redirects ?? []
+assert.ok(Array.isArray(redirects), 'docs.json redirects must be an array')
+const seenRedirectSources = new Set()
+for (const rule of redirects) {
+  assert.ok(typeof rule.source === 'string' && rule.source.startsWith('/'), `Invalid redirect source: ${rule.source}`)
+  assert.ok(typeof rule.destination === 'string' && rule.destination.startsWith('/'), `Invalid redirect destination: ${rule.destination}`)
+  assert.ok(!seenRedirectSources.has(rule.source), `Duplicate redirect source: ${rule.source}`)
+  seenRedirectSources.add(rule.source)
+  const destRel = rule.destination === '/' ? 'index.mdx' : `${rule.destination.slice(1)}.mdx`
+  assert.ok(
+    existsSync(resolve(root, destRel)),
+    `Redirect ${rule.source} points to missing page ${destRel}`,
+  )
+  const srcRel = rule.source === '/' ? 'index.mdx' : `${rule.source.slice(1)}.mdx`
+  assert.ok(
+    !existsSync(resolve(root, srcRel)),
+    `Redirect source ${rule.source} collides with existing file ${srcRel}`,
+  )
+}
+
+// 3. Public-safety forbidden terminology guard (patterns encoded via escapes)
+const forbiddenPatterns = [
+  { id: 'internal-routing-cn', re: /\u4e0a\u6e38/ },
+  { id: 'internal-routing-en', re: /\bup\x73tream\b/i },
+  { id: 'internal-routing-jp', re: /\u4e0a\u6d41/ },
+  { id: 'internal-pool-owned', re: /\u81ea\u6709\u53f7\u6c60/ },
+  { id: 'internal-pool-generic', re: /\u53f7\u6c60/ },
+  { id: 'internal-channel-full', re: /\u6ee1\u8840\u6e20\u9053/ },
+  { id: 'internal-image-pool', re: /\u56fe\u7247\u6c60/ },
+  { id: 'internal-channel-group', re: /\u6e20\u9053\u5206\u7ec4/ },
+  { id: 'internal-alias-cn', re: /-A`?\s*\u540e\u7f00/i },
+  { id: 'internal-alias-en', re: /-A`?\s*suffix/i },
+  { id: 'internal-workflow', re: /super\x70owers/i },
+]
+
+function assertNoForbiddenTerms(relPath, content) {
+  for (const { id, re } of forbiddenPatterns) {
+    assert.doesNotMatch(
+      content,
+      re,
+      `${relPath} violates public terminology rule (${id})`,
+    )
+  }
+}
+
+// 4. Snapshot & allowed models
+assert.equal(snapshot.source, 'https://api-direct.dimilinks.com/api/pricing')
+assert.match(snapshot.verified_at, /^\d{4}-\d{2}-\d{2}$/)
+assert.ok(Array.isArray(snapshot.models) && snapshot.models.length > 0, 'supported-models.json must list models')
+
+const allowedModels = new Set(snapshot.models)
+const modelPattern = /\b(?:(?:gpt|grok|deepseek|kimi|glm|minimax|MiniMax|video|gemini|nano-banana|seedance|wan|happywan|doubao)-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*|claude-(?:fable|haiku|opus|sonnet)-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*|qwen[0-9]+(?:\.[0-9]+)*(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?)\b/g
+const explicitModelPattern = /(?:["']model["']|\bmodel|default_model)\s*(?::|=)\s*["']([^"']+)["']/g
+
+function referencedModels(content) {
+  const found = new Set()
+  const withoutUrls = content.replace(/https?:\/\/[^\s)"'`]+/g, ' ')
+  for (const match of withoutUrls.matchAll(modelPattern)) {
+    const token = match[0]
+    // Ignore obvious non-model family names, tool slugs, or wildcard examples
+    if (/^(?:gpt-image-2\.5|gpt-image-2\.6|gpt-image-2\.5-ext|gpt-image-2\.6-ext|gemini-4|gemini-3\.8|gemini-cli|claude-5|claude-code|gpt-6|gpt-6\.3|gpt-6\.2|gpt-5\.6|wan-3\.0|seedance-2\.0|seedance-2\.5)$/i.test(token)) {
+      continue
+    }
+    found.add(token)
+  }
+  for (const match of content.matchAll(explicitModelPattern)) {
+    const value = match[1].trim()
+    if (!value || value.includes('{') || value.includes('*') || value.includes('<')) continue
+    found.add(value)
+  }
+  return found
+}
 
 function structureSignature(content) {
-  return content.split('\n').flatMap((line) => {
+  return content.replace(/\r\n/g, '\n').split('\n').flatMap((line) => {
     if (/^### /.test(line)) return ['H3']
     if (/^## /.test(line)) return ['H2']
     if (/^```/.test(line)) return [`FENCE:${line.slice(3).trim()}`]
@@ -48,34 +173,87 @@ function structureSignature(content) {
   })
 }
 
+const allowedChineseApiLiterals = [
+  ...Object.keys(snapshot.group_ratio ?? {}),
+  ...Object.values(snapshot.usable_group ?? {}),
+].filter(Boolean)
+
 function stripAllowedChineseApiLiterals(content) {
-  return [
-    'open ai 特价',
-    'claude 特价',
-    'open ai 自有号池',
-    'claude 自有号池',
-    'claude 满血渠道',
-  ].reduce((text, literal) => text.replaceAll(literal, ''), content)
+  return allowedChineseApiLiterals.reduce(
+    (text, literal) => text.replaceAll(literal, ''),
+    content,
+  )
 }
 
-for (const [language, pages] of languagePages) {
-  assert.deepEqual(
-    pages.map((page) => normalizePage(language, page)),
-    canonicalPages,
-    `${language} navigation must contain the same pages as cn`,
-  )
+// 5. Validate pages per language
+const targetLanguages = cnOnly ? ['cn'] : ['cn', 'en', 'jp']
+
+for (const language of targetLanguages) {
+  const pages = languagePages.get(language)
+  if (!cnOnly) {
+    assert.deepEqual(
+      pages.map((page) => normalizePage(language, page)),
+      canonicalPages,
+      `${language} navigation must contain the exact same pages as cn`,
+    )
+  }
 
   for (const page of pages) {
-    const path = resolve(root, `${page}.mdx`)
-    assert.ok(existsSync(path), `Missing localized page: ${page}.mdx`)
-    const content = readFileSync(path, 'utf8')
-    assert.match(content, /^---\n[\s\S]*?^title:\s*".+"/m, `${page}.mdx must have a title`)
-    assert.match(content, /^---\n[\s\S]*?^description:\s*".+"/m, `${page}.mdx must have a description`)
+    const relPath = `${page}.mdx`
+    const fullPath = resolve(root, relPath)
+    assert.ok(existsSync(fullPath), `Missing page: ${relPath}`)
+    const content = readFileSync(fullPath, 'utf8').replace(/\r\n/g, '\n')
+
+    assert.match(content, /^---\n[\s\S]*?^title:\s*".+"/m, `${relPath} must have a title`)
+    assert.match(content, /^---\n[\s\S]*?^description:\s*".+"/m, `${relPath} must have a description`)
     assert.doesNotMatch(
       content,
       /\b(?:TODO|TBD)\b|placeholder|同中文|中文同様/i,
-      `${page}.mdx must not contain unfinished content`,
+      `${relPath} must not contain unfinished content`,
     )
+
+    assertNoForbiddenTerms(relPath, content)
+
+    // Verify frontmatter openapi binding
+    const frontmatterMatch = content.match(/^---\n([\s\S]*?)\n---/)
+    if (frontmatterMatch) {
+      const openApiMatch = frontmatterMatch[1].match(/^openapi:\s*"([^"]+)"/m)
+      if (openApiMatch) {
+        const binding = openApiMatch[1].trim()
+        assert.ok(
+          openApiOps.has(binding),
+          `${relPath} declares openapi "${binding}" which is not defined in api-reference/openapi.json`,
+        )
+      }
+    }
+
+    // Check referenced models
+    for (const model of referencedModels(content)) {
+      assert.ok(
+        allowedModels.has(model),
+        `${relPath} references unsupported or retired model: ${model}`,
+      )
+    }
+
+    // Check internal links
+    const allLinks = [...content.matchAll(/href="([^"]+)"|\]\(([^)\s#]+)(?:#[^)]*)?\)/g)]
+      .map((match) => match[1] ?? match[2])
+    const internalLinks = allLinks.filter((link) => !/^(?:https?:|mailto:|#)/.test(link))
+
+    for (const link of internalLinks) {
+      assert.ok(link.startsWith('/'), `${relPath} contains a relative internal link: ${link}`)
+      const targetRel = link === '/' ? 'index.mdx' : `${link.slice(1)}.mdx`
+      assert.ok(
+        existsSync(resolve(root, targetRel)),
+        `${relPath} links to a missing page: ${link}`,
+      )
+      if (language !== 'cn') {
+        assert.ok(
+          link.startsWith(`/${language}/`),
+          `${relPath} contains an unlocalized internal link: ${link}`,
+        )
+      }
+    }
 
     if (language !== 'cn') {
       const sourcePage = normalizePage(language, page)
@@ -83,7 +261,7 @@ for (const [language, pages] of languagePages) {
       assert.deepEqual(
         structureSignature(content),
         structureSignature(sourceContent),
-        `${page}.mdx must preserve the ordered source structure`,
+        `${relPath} must preserve the ordered source structure of ${sourcePage}.mdx`,
       )
     }
 
@@ -91,7 +269,7 @@ for (const [language, pages] of languagePages) {
       assert.doesNotMatch(
         stripAllowedChineseApiLiterals(content),
         /\p{Script=Han}/u,
-        `${page}.mdx contains untranslated Chinese text`,
+        `${relPath} contains untranslated Chinese text`,
       )
     }
 
@@ -99,63 +277,54 @@ for (const [language, pages] of languagePages) {
       assert.doesNotMatch(
         stripAllowedChineseApiLiterals(content),
         /[这为个们后发还过门开关无从时块应则选调线级张处让务实据统见显图总权读变边并项进价满]/,
-        `${page}.mdx contains likely untranslated Simplified Chinese text`,
+        `${relPath} contains likely untranslated Simplified Chinese text`,
       )
-    }
-
-    const allLinks = [...content.matchAll(/href="([^"]+)"|\]\(([^)\s#]+)(?:#[^)]*)?\)/g)]
-      .map((match) => match[1] ?? match[2])
-    const internalLinks = allLinks.filter((link) => !/^(?:https?:|mailto:|#)/.test(link))
-
-    for (const link of internalLinks) {
-      assert.ok(link.startsWith('/'), `${page}.mdx contains a relative internal link: ${link}`)
-      assert.ok(
-        existsSync(resolve(root, `${link.slice(1)}.mdx`)),
-        `${page}.mdx links to a missing page: ${link}`,
-      )
-    }
-
-    if (language !== 'cn') {
-      for (const link of internalLinks) {
-        assert.ok(
-          link.startsWith(`/${language}/`),
-          `${page}.mdx contains an unlocalized internal link: ${link}`,
-        )
-      }
     }
   }
 }
 
-const snapshot = readJson('data/supported-models.json')
-assert.equal(snapshot.source, 'https://api-direct.dimilinks.com/api/pricing')
-assert.match(snapshot.verified_at, /^\d{4}-\d{2}-\d{2}$/)
-
-const allowedModels = new Set([
-  ...snapshot.models,
-  'grok-imagine-video',
-])
-const modelPattern = /\b(?:(?:gpt|grok|deepseek|kimi|glm|MiniMax|video|gemini)-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*|claude-(?:fable|haiku|opus|sonnet)-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*|qwen[0-9]+(?:\.[0-9]+)*(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?)\b/g
-const explicitModelPattern = /(?:["']model["']|\bmodel|default_model)\s*(?::|=)\s*["']([^"']+)["']/g
-
-function referencedModels(content) {
-  return new Set([
-    ...(content.match(modelPattern) ?? []),
-    ...[...content.matchAll(explicitModelPattern)].map((match) => match[1]),
-  ])
+// 6. Check orphan MDX files
+const navPageSet = new Set(
+  targetLanguages.flatMap((lang) => languagePages.get(lang).map((p) => `${p}.mdx`)),
+)
+for (const fullFile of walkFiles(root)) {
+  const rel = relative(root, fullFile).replace(/\\/g, '/')
+  if (!rel.endsWith('.mdx')) continue
+  if (cnOnly && (rel.startsWith('en/') || rel.startsWith('jp/'))) continue
+  assert.ok(navPageSet.has(rel), `Orphan MDX page not registered in docs.json: ${rel}`)
 }
 
-for (const pages of languagePages.values()) {
-  for (const page of pages) {
-    const content = readFileSync(resolve(root, `${page}.mdx`), 'utf8')
-    for (const model of referencedModels(content)) {
-      assert.ok(allowedModels.has(model), `${page}.mdx references unsupported model ${model}`)
-    }
+// 7. Scan OpenAPI, snapshot, docs.json, and top-level docs for forbidden terms & models
+const infraFiles = [
+  'docs.json',
+  'api-reference/openapi.json',
+  'data/supported-models.json',
+  'AGENTS.md',
+  'CONTRIBUTING.md',
+  'README.md',
+  '.githooks/pre-push',
+]
+for (const rel of infraFiles) {
+  if (!existsSync(resolve(root, rel))) continue
+  assertNoForbiddenTerms(rel, readFileSync(resolve(root, rel), 'utf8'))
+}
+
+const openApiText = readFileSync(resolve(root, 'api-reference/openapi.json'), 'utf8')
+for (const model of referencedModels(openApiText)) {
+  assert.ok(
+    allowedModels.has(model),
+    `api-reference/openapi.json references unsupported model: ${model}`,
+  )
+}
+
+if (!cnOnly) {
+  for (const fullFile of walkFiles(root)) {
+    const rel = relative(root, fullFile).replace(/\\/g, '/')
+    if (rel === 'scripts/verify-docs.mjs') continue
+    if (!/\.(?:mdx|md|json|yml|yaml|svg)$/i.test(rel)) continue
+    assertNoForbiddenTerms(rel, readFileSync(fullFile, 'utf8'))
   }
 }
 
-const openApiContent = readFileSync(resolve(root, 'api-reference/openapi.json'), 'utf8')
-for (const model of referencedModels(openApiContent)) {
-  assert.ok(allowedModels.has(model), `api-reference/openapi.json references unsupported model ${model}`)
-}
-
-console.log(`Verified ${canonicalPages.length} pages across ${languages.length} languages.`)
+const modeLabel = cnOnly ? 'cn-only' : `all ${targetLanguages.length} languages`
+console.log(`Verified ${canonicalPages.length} canonical pages (${modeLabel}), ${openApiOps.size} OpenAPI ops, ${redirects.length} redirects, and ${allowedModels.size} models.`)

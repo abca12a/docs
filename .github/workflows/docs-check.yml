@@ -1,0 +1,41 @@
+name: Docs Verification & Live Drift Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly Monday 02:00 UTC (10:00 Asia/Shanghai)
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+jobs:
+  verify-docs:
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run documentation verification gate
+        run: node scripts/verify-docs.mjs
+
+  check-live-drift:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check drift against live public pricing and status APIs
+        run: node scripts/check-live-drift.mjs
