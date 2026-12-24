@@ -50,6 +50,16 @@ function normalizeResolutionOptions(opts) {
     .sort((a, b) => `${a.resolution}:${a.quality}`.localeCompare(`${b.resolution}:${b.quality}`))
 }
 
+function normalizeOptionalNumber(value) {
+  if (value === undefined || value === null || value === '') return null
+  const num = Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
+function formatOptionalNumber(value) {
+  return value === null ? 'unset' : String(value)
+}
+
 async function fetchJson(url, maxAttempts = 3) {
   let lastErr
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -161,6 +171,7 @@ async function main() {
     }
 
     if (!isImage && !isVideo) {
+      const isPerCall = Number(liveModel.quota_type ?? 0) === 1
       if (Number(liveModel.model_ratio ?? 0) !== Number(snapModel.model_ratio ?? 0)) {
         diffs.push(`[text-pricing] model_ratio drifted for ${modelName}: snapshot=${snapModel.model_ratio}, live=${liveModel.model_ratio}`)
       }
@@ -169,6 +180,32 @@ async function main() {
       }
       if (String(liveModel.billing_expr ?? '') !== String(snapModel.billing_expr ?? '')) {
         diffs.push(`[text-pricing] billing_expr drifted for ${modelName}: snapshot="${snapModel.billing_expr ?? ''}", live="${liveModel.billing_expr ?? ''}"`)
+      }
+
+      const liveCacheRatio = normalizeOptionalNumber(liveModel.cache_ratio)
+      const snapCacheRatio = normalizeOptionalNumber(snapModel.cache_ratio)
+      if ((!isPerCall || liveCacheRatio !== null || snapCacheRatio !== null) && liveCacheRatio !== snapCacheRatio) {
+        diffs.push(
+          `[text-pricing] cache_ratio drifted for ${modelName}: snapshot=${formatOptionalNumber(snapCacheRatio)}, live=${formatOptionalNumber(liveCacheRatio)}`,
+        )
+      }
+
+      const liveCreateCacheRatio = normalizeOptionalNumber(liveModel.create_cache_ratio)
+      const snapCreateCacheRatio = normalizeOptionalNumber(snapModel.create_cache_ratio)
+      if ((!isPerCall || liveCreateCacheRatio !== null || snapCreateCacheRatio !== null) && liveCreateCacheRatio !== snapCreateCacheRatio) {
+        diffs.push(
+          `[text-pricing] create_cache_ratio drifted for ${modelName}: snapshot=${formatOptionalNumber(snapCreateCacheRatio)}, live=${formatOptionalNumber(liveCreateCacheRatio)}`,
+        )
+      }
+
+      if (snapModel.context_length !== undefined) {
+        const liveContextLength = normalizeOptionalNumber(liveModel.context_length)
+        const snapContextLength = normalizeOptionalNumber(snapModel.context_length)
+        if (liveContextLength !== snapContextLength) {
+          diffs.push(
+            `[text-pricing] context_length drifted for ${modelName}: snapshot=${formatOptionalNumber(snapContextLength)}, live=${formatOptionalNumber(liveContextLength)}`,
+          )
+        }
       }
     }
   }

@@ -78,6 +78,7 @@ Example response (excerpt):
       "quota_type": 0,
       "model_ratio": 4,
       "completion_ratio": 5,
+      "cache_ratio": 0.05,
       "create_cache_ratio": 1.25,
       "billing_mode": "tiered_expr",
       "billing_expr": "len < 272000 ? tier(\"standard\", p * 8 + c * 40 + cr * 0.4 + cc * 10) : tier(\"long_context\", p * 16 + c * 60 + cr * 0.8 + cc * 20)",

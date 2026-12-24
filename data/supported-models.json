@@ -123,6 +123,7 @@
       "model_ratio": 5,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
@@ -139,6 +140,7 @@
       "model_ratio": 5,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.025,
       "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
@@ -155,6 +157,7 @@
       "model_ratio": 4,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.025,
       "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
@@ -171,6 +174,7 @@
       "model_ratio": 0.05,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "billing_mode": "tiered_expr",
       "billing_expr": "len <= 100000 ? tier(\"standard\", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125 + cc1h * 0.2) : tier(\"long_context\", p * 0.5 + c * 2.5 + cr * 0.05 + cc * 0.625 + cc1h * 1)",
@@ -189,6 +193,7 @@
       "model_ratio": 2.5,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
@@ -205,6 +210,7 @@
       "model_ratio": 2.5,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
@@ -221,6 +227,7 @@
       "model_ratio": 2.5,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
@@ -237,6 +244,7 @@
       "model_ratio": 2.5,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
@@ -253,6 +261,7 @@
       "model_ratio": 2,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.05,
       "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
@@ -269,6 +278,8 @@
       "model_ratio": 2,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.05,
+      "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
     {
@@ -284,6 +295,7 @@
       "model_ratio": 1.5,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
@@ -300,6 +312,7 @@
       "model_ratio": 1,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
@@ -316,6 +329,7 @@
       "model_ratio": 1,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
@@ -332,6 +346,8 @@
       "model_ratio": 1,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.05,
+      "create_cache_ratio": 1.25,
       "tags": "Reasoning,Tools,Files,Vision"
     },
     {
@@ -346,6 +362,7 @@
       "model_ratio": 2.25,
       "completion_ratio": 3,
       "model_price": 0,
+      "cache_ratio": 0.033333333,
       "billing_mode": "tiered_expr",
       "billing_expr": "weekday(\"Asia/Shanghai\") >= 1 && weekday(\"Asia/Shanghai\") <= 5 && ((hour(\"Asia/Shanghai\") >= 9 && hour(\"Asia/Shanghai\") < 12) || (hour(\"Asia/Shanghai\") >= 14 && hour(\"Asia/Shanghai\") < 18)) ? tier(\"peak\", p * 9 + cr * 0.3 + c * 27) : tier(\"off_peak\", p * 4.5 + cr * 0.15 + c * 13.5)",
       "tags": "Reasoning,Tools,Open Weights"
@@ -362,6 +379,7 @@
       "model_ratio": 0.5,
       "completion_ratio": 4,
       "model_price": 0,
+      "cache_ratio": 0.02,
       "billing_mode": "tiered_expr",
       "billing_expr": "weekday(\"Asia/Shanghai\") >= 1 && weekday(\"Asia/Shanghai\") <= 5 && ((hour(\"Asia/Shanghai\") >= 9 && hour(\"Asia/Shanghai\") < 12) || (hour(\"Asia/Shanghai\") >= 14 && hour(\"Asia/Shanghai\") < 18)) ? tier(\"peak\", p * 2 + cr * 0.04 + c * 8) : tier(\"off_peak\", p * 1 + cr * 0.02 + c * 4)",
       "tags": "Reasoning,Tools,Vision,Open Weights"
@@ -378,6 +396,7 @@
       "model_ratio": 0.5,
       "completion_ratio": 4,
       "model_price": 0,
+      "cache_ratio": 0.02,
       "billing_mode": "tiered_expr",
       "billing_expr": "weekday(\"Asia/Shanghai\") >= 1 && weekday(\"Asia/Shanghai\") <= 5 && ((hour(\"Asia/Shanghai\") >= 9 && hour(\"Asia/Shanghai\") < 12) || (hour(\"Asia/Shanghai\") >= 14 && hour(\"Asia/Shanghai\") < 18)) ? tier(\"peak\", p * 2 + cr * 0.04 + c * 8) : tier(\"off_peak\", p * 1 + cr * 0.02 + c * 4)",
       "tags": "Reasoning,Tools,Files,Vision,Open Weights"
@@ -394,6 +413,7 @@
       "model_ratio": 0.5,
       "completion_ratio": 4,
       "model_price": 0,
+      "cache_ratio": 0.02,
       "billing_mode": "tiered_expr",
       "billing_expr": "weekday(\"Asia/Shanghai\") >= 1 && weekday(\"Asia/Shanghai\") <= 5 && ((hour(\"Asia/Shanghai\") >= 9 && hour(\"Asia/Shanghai\") < 12) || (hour(\"Asia/Shanghai\") >= 14 && hour(\"Asia/Shanghai\") < 18)) ? tier(\"peak\", p * 2 + cr * 0.04 + c * 8) : tier(\"off_peak\", p * 1 + cr * 0.02 + c * 4)",
       "tags": "Reasoning,Tools,Files,Vision,Open Weights"
@@ -431,6 +451,7 @@
       "model_ratio": 0.375,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "tags": "Reasoning,Tools,Files,Vision"
     },
     {
@@ -446,6 +467,7 @@
       "model_ratio": 2,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.05,
       "tags": "Reasoning,Tools,Files,Vision"
     },
     {
@@ -461,6 +483,7 @@
       "model_ratio": 0.75,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.05,
       "tags": "Reasoning,Tools,Files,Vision"
     },
     {
@@ -476,6 +499,7 @@
       "model_ratio": 1.5,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.05,
       "tags": "Reasoning,Tools,Files,Vision"
     },
     {
@@ -585,6 +609,7 @@
       "model_ratio": 4,
       "completion_ratio": 3.5,
       "model_price": 0,
+      "cache_ratio": 0.25,
       "tags": "Reasoning,Tools,Open Weights"
     },
     {
@@ -599,6 +624,7 @@
       "model_ratio": 0.4,
       "completion_ratio": 3.5,
       "model_price": 0,
+      "cache_ratio": 0.2875,
       "tags": "Reasoning,Tools,Files,Vision,Open Weights"
     },
     {
@@ -614,6 +640,7 @@
       "model_ratio": 2,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "billing_mode": "tiered_expr",
       "billing_expr": "len < 272000 ? tier(\"standard\", p * 4 + c * 20 + cr * 0.4 + cc * 5) : tier(\"long_context\", p * 8 + c * 30 + cr * 0.8 + cc * 10)",
@@ -631,6 +658,7 @@
       "model_ratio": 1,
       "completion_ratio": 6,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "billing_mode": "tiered_expr",
       "billing_expr": "len < 272000 ? tier(\"standard\", p * 2 + c * 12 + cr * 0.2 + cc * 2.5) : tier(\"long_context\", p * 4 + c * 18 + cr * 0.4 + cc * 5)",
@@ -649,6 +677,7 @@
       "model_ratio": 5,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "billing_mode": "tiered_expr",
       "billing_expr": "len < 272000 ? tier(\"standard\", p * 10 + c * 50 + cr * 1 + cc * 12.5) : tier(\"long_context\", p * 20 + c * 75 + cr * 2 + cc * 25)",
@@ -666,6 +695,7 @@
       "model_ratio": 1,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "create_cache_ratio": 1.25,
       "billing_mode": "tiered_expr",
       "billing_expr": "len < 272000 ? tier(\"standard\", p * 2 + c * 10 + cr * 0.2 + cc * 2.5) : tier(\"long_context\", p * 4 + c * 15 + cr * 0.4 + cc * 5)",
@@ -684,6 +714,7 @@
       "model_ratio": 1,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.05,
       "create_cache_ratio": 1.25,
       "billing_mode": "tiered_expr",
       "billing_expr": "len < 272000 ? tier(\"standard\", p * 2 + c * 10 + cr * 0.1 + cc * 2.5) : tier(\"long_context\", p * 4 + c * 15 + cr * 0.2 + cc * 5)",
@@ -703,6 +734,7 @@
       "model_ratio": 4,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.05,
       "create_cache_ratio": 1.25,
       "billing_mode": "tiered_expr",
       "billing_expr": "len < 272000 ? tier(\"standard\", p * 8 + c * 40 + cr * 0.4 + cc * 10) : tier(\"long_context\", p * 16 + c * 60 + cr * 0.8 + cc * 20)",
@@ -722,6 +754,7 @@
       "model_ratio": 1,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.05,
       "create_cache_ratio": 1.25,
       "billing_mode": "tiered_expr",
       "billing_expr": "len < 272000 ? tier(\"standard\", p * 2 + c * 10 + cr * 0.1 + cc * 2.5) : tier(\"long_context\", p * 4 + c * 15 + cr * 0.2 + cc * 5)",
@@ -741,6 +774,7 @@
       "model_ratio": 4,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.05,
       "create_cache_ratio": 1.25,
       "billing_mode": "tiered_expr",
       "billing_expr": "len < 272000 ? tier(\"standard\", p * 8 + c * 40 + cr * 0.4 + cc * 10) : tier(\"long_context\", p * 16 + c * 60 + cr * 0.8 + cc * 20)",
@@ -1578,6 +1612,7 @@
       "model_ratio": 10,
       "completion_ratio": 5,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "tags": "Reasoning,Tools,Files,Vision,Open Weights"
     },
     {
@@ -1592,6 +1627,7 @@
       "model_ratio": 6.5,
       "completion_ratio": 5.230769230769231,
       "model_price": 0,
+      "cache_ratio": 0.1,
       "tags": "Reasoning,Tools,Files,Vision,Open Weights"
     },
     {
@@ -1606,6 +1642,7 @@
       "model_ratio": 2.5,
       "completion_ratio": 4,
       "model_price": 0,
+      "cache_ratio": 0.06,
       "tags": "Reasoning,Tools,Files,Vision,Open Weights"
     },
     {
@@ -1649,6 +1686,7 @@
       "model_ratio": 6,
       "completion_ratio": 3,
       "model_price": 0,
+      "cache_ratio": 0.125,
       "tags": "Reasoning,Tools,Files,Vision"
     },
     {
