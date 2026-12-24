@@ -1,46 +1,61 @@
 ---
-title: "Retrieve video task"
-description: "Poll the unified video task status and download the finished video."
-openapi: "GET /videos/{task_id}"
+title: "Video Task Status & Download"
+description: "Poll video task progress via GET /v1/videos/{task_id} and download the rendered MP4 with Bearer auth via GET /v1/videos/{task_id}/content."
+openapi: "GET /v1/videos/{task_id}"
 icon: "clock"
 ---
 
-Video tasks are asynchronous. Poll the task every 10-15 seconds after creation, and download only after the status becomes `completed`.
+Every video job submitted through `POST /v1/videos` executes asynchronously. Poll the task status every **10–15 seconds** and download the output only after `status` reaches `completed`.
 
-## Retrieve task
+## 1. Poll Task Status
 
-```http
-GET https://api-direct.dimilinks.com/v1/videos/{task_id}
-Authorization: Bearer <DIMILINKS_API_KEY>
+```bash
+curl "https://api-direct.dimilinks.com/v1/videos/${TASK_ID}" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY"
 ```
 
-Response:
+In-progress response example:
 
 ```json
 {
   "id": "task_xxx",
   "task_id": "task_xxx",
   "object": "video",
-  "model": "minimax-h3",
+  "model": "seedance-2.5-720p-sec",
   "status": "in_progress",
-  "progress": 45
+  "progress": 60
 }
 ```
 
-## Task status
+Completed response example:
 
-| Status | Meaning | Client action |
+```json
+{
+  "id": "task_xxx",
+  "task_id": "task_xxx",
+  "object": "video",
+  "model": "wan-3.0-720p",
+  "status": "completed",
+  "progress": 100
+}
+```
+
+## Task Lifecycle States
+
+| Status | Meaning | Recommended Client Action |
 | --- | --- | --- |
-| `queued` | Accepted, waiting to process | Keep polling |
-| `in_progress` | Generating | Keep polling |
-| `completed` | Finished | Download the video |
-| `failed` | Failed | Read `error`, stop polling |
+| `queued` | Task accepted and waiting for scheduling | Continue polling |
+| `in_progress` | Actively rendering | Continue polling; optionally display `progress` |
+| `completed` | Generation succeeded | Download the MP4 via the content endpoint below |
+| `failed` | Generation failed | Read `error.message`, stop polling, and report the reason |
 
-HTTP 200 on the query does not mean success; always check the `status` field in the body.
+<Note>
+  An HTTP `200` from the polling endpoint only confirms the status lookup succeeded—not that the video is ready. Always inspect the `status` field in the JSON body.
+</Note>
 
-## Download video
+## 2. Download the Finished Video
 
-Only download after the task reaches `completed`. The platform proxies the result:
+Once `status` becomes `completed`, call `/v1/videos/{task_id}/content` to download the MP4 binary (**`Authorization: Bearer` is required**):
 
 ```bash
 curl "https://api-direct.dimilinks.com/v1/videos/${TASK_ID}/content" \
@@ -48,8 +63,12 @@ curl "https://api-direct.dimilinks.com/v1/videos/${TASK_ID}/content" \
   --output result.mp4
 ```
 
-## Notes
+<Warning>
+  The video download endpoint requires Bearer authentication. Never expose authenticated download requests directly in browser code—fetch the file on your backend and persist it to your own object storage or CDN before serving it to end users.
+</Warning>
 
-- `POST /v1/videos` is not idempotent. After a client timeout, do not resubmit immediately, or you may create duplicate tasks and get billed twice.
-- On failure, `error` may be a string or an object; prefer showing `error.message` or `message`.
-- See [Errors](/en/api-reference/errors) for common error codes and retry guidance.
+## Best Practices
+
+- **Polling interval and overall timeout**: Video rendering typically takes 1–5 minutes. Poll every 10–15 seconds with a total timeout of at least 10 minutes.
+- **Defensive error parsing**: When `status === "failed"`, `error` may be an object or a plain string; extract messages safely with `resp.error?.message ?? resp.error ?? "Task failed"`.
+- **Avoid duplicate submissions**: If an initial `POST /v1/videos` request times out, check [Console · Usage Logs](https://dimilinks.com/console/logs) to see whether the job was created before retrying.

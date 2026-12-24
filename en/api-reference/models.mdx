@@ -1,61 +1,59 @@
 ---
-title: "List models"
-description: "List the models available to the current API key."
-openapi: "GET /models"
+title: "List Models"
+description: "Dynamically fetch all models enabled for the current API key via GET /v1/models or GET /v1beta/models."
+openapi: "GET /v1/models"
 icon: "boxes-stacked"
 ---
 
-List the models that the current key can call. The returned `data[]` includes text, image, and video models; distinguish them by their `id` prefixes.
+Retrieve the list of models authorized for the current API key. Rather than relying on static documentation tables, use `/v1/models` (alongside the unauthenticated `/api/pricing` catalog) as the runtime source of truth in your services and clients.
 
-## Request
+## Request Formats
+
+### OpenAI-Compatible Format (Default)
 
 ```bash
 curl "https://api-direct.dimilinks.com/v1/models" \
   -H "Authorization: Bearer $DIMILINKS_API_KEY"
 ```
 
-## Response
+Example response (excerpt):
 
 ```json
 {
   "object": "list",
   "data": [
-    { "id": "claude-opus-4-8",       "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "claude-sonnet-5",       "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "claude-haiku-4-5",      "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "gpt-5.5",               "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "gpt-5.6-terra",         "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "kimi-k2.7-code",        "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "qwen3.7-max",           "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "gpt-image-2",           "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "gpt-image-2.5-flare",    "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "gpt-image-2.5-sunburst", "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "nano-banana-pro",        "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "minimax-h3",             "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "seedance 2.0",           "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "seedance 2.5",           "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "doubao-seedance-2-5-260628", "object": "model", "created": 1777080000, "owned_by": "" },
-    { "id": "grok-imagine-video",    "object": "model", "created": 1777080000, "owned_by": "" }
+    { "id": "gpt-6.3-astra", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "gpt-6.2-sol", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "claude-sonnet-5-6", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "claude-opus-5-6", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "gemini-4-neon", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "deepseek-v4-pro", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "gpt-image-2.5-flare", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "gemini-nano-banana-3", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "seedance-2.5-720p-sec", "object": "model", "created": 1798080000, "owned_by": "" },
+    { "id": "wan-3.0-720p", "object": "model", "created": 1798080000, "owned_by": "" }
   ]
 }
 ```
 
-## Recommended models
+### Automatic Protocol-Aware Response Formatting
 
-| Use case | Recommended models |
+The gateway inspects request headers and path prefixes to return the schema expected by each SDK:
+
+| Request Pattern | Response Format |
 | --- | --- |
-| General chat, writing, and long-document processing | `claude-sonnet-5`, `claude-opus-4-8`, `gpt-5.5` |
-| Complex reasoning / coding | `claude-opus-4-8`, `kimi-k2.7-code`, `gpt-5.6-terra` |
-| Low-cost batch tasks | `claude-haiku-4-5`, `gpt-5.4-mini`, `deepseek-v4-flash` |
-| Image generation / editing | `gpt-image-2`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst`, `nano-banana-pro` |
-| Video generation (`seedance/h3` group, per-second billing) | `minimax-h3`, `seedance 2.0`, `seedance 2.5` |
-| Video generation (`doubao seedance` group, 720p only, per-token billing) | `doubao-seedance-2-5-260628`, `doubao-seedance-2-0-260128` |
-| Video generation (short clips) | `grok-imagine-video` |
+| `GET /v1/models` + `Authorization: Bearer ...` | Standard OpenAI `{ "object": "list", "data": [...] }` |
+| `GET /v1/models` + `x-api-key` + `anthropic-version` | Anthropic native model list schema |
+| `GET /v1beta/models` (or `/v1/models` + `x-goog-api-key`) | Gemini native model list schema |
 
-## Recommendations
+## When to Use `/v1/models` vs. `/api/pricing`
 
-- The model catalog changes as production capabilities evolve. Treat `/v1/models` as the runtime source of truth instead of hardcoding model IDs.
-- For guidance on selecting recent models and capability fields, continue to [Model selection and updates](/en/api-reference/model-guide).
-- Models belong to different groups, and the group directly determines the billing multiplier. See [Model groups & pricing](/en/api-reference/groups-and-pricing).
-- If you receive `403 model_not_allowed`, check whether the key is authorized for the model. In most cases, the API key's available groups do not intersect the model's `enable_groups`.
-- Text models use `/v1/chat/completions` or `/v1/messages`; images use `/v1/images/*`; videos use `/v1/videos/*`.
+| Endpoint | Auth Required | Returned Data | Best Use Case |
+| --- | --- | --- | --- |
+| `GET /v1/models` | Yes | Model IDs authorized for **this specific key** | Populating client model dropdowns and verifying key permissions |
+| `GET /api/pricing` | No | **Platform-wide** groups, multipliers, billing expressions, resolutions, and parameter schemas | Cost estimation, group selectors, and rendering a full model catalog |
+
+## Next Steps
+
+- Browse the full capability and pricing matrix for all 63 active models: [Models & Pricing Overview](/en/models/overview)
+- Understand group multipliers and structured billing fields: [Groups & Pricing](/en/api-reference/groups-and-pricing)

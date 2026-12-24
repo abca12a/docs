@@ -1,0 +1,64 @@
+---
+title: "FAQ & Troubleshooting"
+description: "Resolve common DimiLinks integration issues: 403 group mismatches and double spaces, /v1/v1/messages, image 400 validation, reference limits, lmage2 domain, and pricing cache."
+icon: "circle-question"
+---
+
+This page summarizes the most frequent errors and troubleshooting steps developers encounter during initial onboarding and production operation. For full HTTP status code definitions, see [Errors](/en/api-reference/errors).
+
+## 1. Why am I getting `403 model_not_allowed`?
+
+Most `403` errors do not mean a model is offline—they indicate a **group mismatch**:
+
+1. **No overlap between your key's group and the model's `enable_groups`**: For example, using an `Open ai 特价 pro 不降智` key to call `claude-sonnet-5-6` (in `Claude Code  MAX`) or `gpt-image-2` (in `生图`). Create a key bound to the matching group in the console.
+2. **Missing a double space when passing `group` manually**: Two active group names contain **two consecutive spaces**:
+   - `Claude Code  MAX` (**2 spaces** between `Code` and `MAX`)
+   - `Open ai  UltraFast` (**2 spaces** between `ai` and `UltraFast`)
+   Typing a single space immediately returns `403`. Omit `group` by default to use the key's bound group, or pass the exact string returned by `GET /api/pricing`.
+3. **Model allowlist is enabled**: Verify that `model_limits_enabled` on the key permits the requested model ID.
+
+## 2. Why do Anthropic SDK and Claude Code return 404 with `/v1/v1/messages` in the logs?
+
+OpenAI-compatible clients require `/v1` in the Base URL (`https://api-direct.dimilinks.com/v1`), whereas the official Anthropic SDK and Claude Code **automatically append `/v1/messages`**.
+
+- Correct: `ANTHROPIC_BASE_URL="https://api-direct.dimilinks.com/"`
+- Incorrect: `ANTHROPIC_BASE_URL="https://api-direct.dimilinks.com/v1"` (results in `/v1/v1/messages`)
+
+## 3. Why does the image generation endpoint immediately return HTTP `400`?
+
+The image gateway enforces **strict upfront validation** on `resolution`, `n`, and reference image counts instead of silently downgrading or truncating parameters, ensuring you never pay for a higher tier while receiving a lower-tier output:
+
+- **Unknown or unsupported resolution**: Passing values like `0.5k` or `3k`, or passing `2k`/`4k` to `1k`-only models such as `gpt-image-2.6-ext-flare` or `gemini-3.1-flash-lite-image-ext`, immediately returns `400`.
+- **`n` exceeds the model cap**: All `-ext` models, `nano-banana-pro`, and the `8k` tier of any model strictly enforce `n = 1`; passing `n > 1` immediately returns `400`.
+- **Reference image count exceeds the model cap**: Limits vary widely—for example, `gpt-image-2.6-flare` / `gpt-image-2.6-sunburst` accept **only 1** reference image; `gpt-image-2` / `gpt-image-2.5` accept up to 9; `gemini-nano-banana-3` accepts up to 14; and `-ext` models accept up to 15.
+
+See [Image Generation](/en/api-reference/images/generations) and [Models & Pricing Overview](/en/models/overview) for the full hard-limit matrix.
+
+## 4. Why does an image result URL fail with a DNS resolution error?
+
+Check the first letter of the hostname: **the image delivery domain is `https://lmage2.dimilinks.com`—starting with a lowercase `l` (Lima), NOT an uppercase `I` or `i` (`image2`).**
+
+- Correct: `https://lmage2.dimilinks.com/p/img/...`
+- Incorrect: `https://image2.dimilinks.com/p/img/...`
+
+In addition, these signed links carry `exp` and `sig` query parameters, require no `Authorization: Bearer` header, and remain valid for roughly **24 hours**; re-query the task or persist images to your own object storage before they expire.
+
+## 5. Can I cache `/api/pricing` indefinitely using only `pricing_version`?
+
+**No.** Even when the model catalog or group prices change, `pricing_version` may remain unchanged.
+
+Recommended approach:
+- Use **TTL-based periodic refresh** (for example, fetch `GET https://api-direct.dimilinks.com/api/pricing` every 10–30 minutes);
+- If you need local change detection, hash the full response body or `data` + `group_ratio` locally instead of relying solely on `pricing_version` to skip updates.
+
+## 6. Why is there no CC Switch button for GPT keys in the console? How do I connect Codex CLI?
+
+Codex CLI relies on the Responses protocol by default, while direct `/v1/responses` support on DimiLinks is still undergoing full-model verification. Accordingly, the console guides GPT keys to **connect Codex through Magpie**, which translates Codex requests onto DimiLinks' fully verified Chat Completions pipeline for reliable day-to-day use. See [Codex CLI Setup](/en/integrations/codex-cli) for step-by-step instructions.
+
+## 7. Why does Gemini `:countTokens` return `404`?
+
+DimiLinks' native `/v1beta` protocol fully supports `:generateContent`, `:streamGenerateContent`, and `GET /v1beta/models`, while `:countTokens` is not implemented and explicitly returns `404` so it is never misrouted into a billable request. Estimate tokens locally with a tokenizer or read exact counts from `usageMetadata` in generation responses.
+
+## 8. Can I retry a timed-out video submission automatically?
+
+**Do not blindly auto-retry `POST /v1/videos`.** This endpoint is not idempotent—if the client times out after the server has already accepted the job, retrying creates duplicate video tasks and double charges. Set a generous submission timeout (at least 30 seconds), and if a network drop occurs, check [Console · Usage Logs](https://dimilinks.com/console/logs) first to see whether a task was already created.

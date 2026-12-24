@@ -1,0 +1,149 @@
+---
+title: "Gemini Native Chat (/v1beta)"
+description: "Call Gemini 4 Neon, Carbon, Hydrogen, and Gemini 3.8 Flash via POST /v1beta/models/{model}:generateContent using Gemini's native protocol."
+openapi: "POST /v1beta/models/{model}:generateContent"
+icon: "gem"
+---
+
+DimiLinks provides full support for the Gemini native `/v1beta` protocol covering `gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`, and `gemini-3.8-flash` in the `Gemini` group. You can connect directly with Google's official GenAI SDK or Gemini CLI, or call the same models through [OpenAI-Compatible Chat Completions](/en/api-reference/chat/completions).
+
+## Endpoint & Authentication
+
+```http
+POST https://api-direct.dimilinks.com/v1beta/models/{model}:generateContent
+Content-Type: application/json
+x-goog-api-key: <DIMILINKS_API_KEY>
+```
+
+Three authentication methods are accepted (headers strongly recommended):
+- `x-goog-api-key: <DIMILINKS_API_KEY>` (Google SDK default)
+- `Authorization: Bearer <DIMILINKS_API_KEY>`
+- `?key=<DIMILINKS_API_KEY>` (compatibility query parameter; avoid exposing in production logs)
+
+## Synchronous Generation Example
+
+```bash
+curl "https://api-direct.dimilinks.com/v1beta/models/gemini-4-neon:generateContent" \
+  -H "x-goog-api-key: $DIMILINKS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "systemInstruction": {
+      "parts": [{"text": "You are a concise technical documentation specialist."}]
+    },
+    "contents": [
+      {
+        "role": "user",
+        "parts": [{"text": "Explain what a connection pool is in two sentences."}]
+      }
+    ],
+    "generationConfig": {
+      "temperature": 0.4,
+      "maxOutputTokens": 512
+    }
+  }'
+```
+
+Example response (excerpt):
+
+```json
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "A connection pool is a cache of pre-established network or database connections maintained by an application for reuse. By avoiding repeated connection handshakes and teardowns, it significantly reduces latency and bounds concurrent connection counts."
+          }
+        ]
+      },
+      "finishReason": "STOP"
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 24,
+    "candidatesTokenCount": 52,
+    "totalTokenCount": 76
+  }
+}
+```
+
+## Streaming Output (`:streamGenerateContent`)
+
+Switch the trailing action to `:streamGenerateContent?alt=sse` to stream responses via SSE:
+
+```bash
+curl "https://api-direct.dimilinks.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse" \
+  -H "x-goog-api-key: $DIMILINKS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -N \
+  -d '{
+    "contents": [
+      {
+        "role": "user",
+        "parts": [{"text": "Write a four-line poem about interstellar travel."}]
+      }
+    ]
+  }'
+```
+
+## List Gemini Models
+
+```bash
+curl "https://api-direct.dimilinks.com/v1beta/models" \
+  -H "x-goog-api-key: $DIMILINKS_API_KEY"
+```
+
+## Official Google GenAI SDK Examples
+
+<Tabs>
+  <Tab title="Python (google-genai)">
+    ```python
+    import os
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        http_options=types.HttpOptions(base_url="https://api-direct.dimilinks.com"),
+    )
+
+    resp = client.models.generate_content(
+        model="gemini-4-neon",
+        contents="Explain in three bullet points why structured logging is recommended.",
+    )
+    print(resp.text)
+    ```
+  </Tab>
+  <Tab title="Node.js (@google/genai)">
+    ```ts
+    import { GoogleGenAI } from '@google/genai'
+
+    const ai = new GoogleGenAI({
+      apiKey: process.env.DIMILINKS_API_KEY,
+      httpOptions: { baseUrl: 'https://api-direct.dimilinks.com' },
+    })
+
+    const resp = await ai.models.generateContent({
+      model: 'gemini-4-neon',
+      contents: 'Explain in three bullet points why structured logging is recommended.',
+    })
+    console.log(resp.text)
+    ```
+  </Tab>
+</Tabs>
+
+## Active Gemini Models Quick Reference
+
+| Model ID | Best For | Group |
+| --- | --- | --- |
+| `gemini-4-neon` | General flagship, coding, and multimodal understanding | `Gemini` (0.5×) |
+| `gemini-4-carbon` | Deep reasoning and complex problem-solving | `Gemini` (0.5×) |
+| `gemini-4-hydrogen` | Balanced cost-efficiency for daily workloads | `Gemini` (0.5×) |
+| `gemini-3.8-flash` | Ultra-low latency and high-frequency lightweight tasks | `Gemini` (0.5×) |
+
+## Known Protocol Boundaries
+
+<Warning>
+  **`:countTokens` is not implemented**: Calling `POST /v1beta/models/{model}:countTokens` explicitly returns HTTP `404` (the gateway never misroutes it into a billable generation call). Estimate context length locally or read exact usage from `usageMetadata` in generation responses.
+</Warning>

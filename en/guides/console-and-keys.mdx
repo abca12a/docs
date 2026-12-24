@@ -1,0 +1,73 @@
+---
+title: "Console & Key Management"
+description: "Create and manage DimiLinks API keys: group binding, auto-resetting daily/weekly/monthly quotas, IP allowlists, cross-group retry, and console entry points."
+icon: "sliders"
+---
+
+The DimiLinks Console ([dimilinks.com/console](https://dimilinks.com/console)) is your central workspace for managing API keys, budget limits, usage logs, billing top-ups, and browser-based multimodal creation tools.
+
+## Creating and Configuring API Keys
+
+Open [Console · API Keys](https://dimilinks.com/console/token) to create or edit a token. Each key supports fine-grained access scopes and spending controls:
+
+### 1. Group Binding and Auto-Routing
+
+- **Bind a specific group**: Assign the key to a single group (such as `Claude Code  MAX`, `Open ai 特价 pro 不降智`, `Gemini`, `国模 特价`, `生图`, `Seedance 特价`, or `Wan 特价`) so all requests route and bill under that group automatically.
+- **Leave blank (follow user / auto group)**: When no fixed group is selected, requests automatically match against the account's available groups and `auto_groups` (currently defaulting to `Open ai 特价 pro 不降智`).
+- **Cross-group retry (`cross_group_retry`)**: Applies only to tokens using the `auto` group; if the preferred group is unavailable, the gateway automatically falls back to the next available group in `auto_groups` order.
+
+<Note>
+  We recommend creating separate keys per workload (for example, "Coding CLI", "Image Service", and "Production Chat"). This makes cost attribution effortless in [Usage Logs](https://dimilinks.com/console/logs) and lets you revoke a compromised key without disrupting other services.
+</Note>
+
+### 2. Total Quota and Periodic Tokens (Daily / Weekly / Monthly Auto-Reset)
+
+In addition to traditional total quota caps or unlimited quota, DimiLinks tokens natively support **periodic quotas**—ideal for team members, staging environments, and long-running automated jobs:
+
+| Quota Type | Field | Behavior |
+| --- | --- | --- |
+| Total quota cap | `remain_quota` / `unlimited_quota` | Cumulative lifetime spending cap for the token; enabling unlimited quota draws directly from the account balance. |
+| Daily quota | `daily_quota` | Automatically resets consumed quota (`daily_used_quota`) each calendar day to prevent runaway loops from draining your balance. |
+| Weekly quota | `weekly_quota` | Resets weekly (`weekly_used_quota`), suited for weekly engineering or batch processing budgets. |
+| Monthly quota | `monthly_quota` | Resets monthly (`monthly_used_quota`), ideal for setting monthly ceilings per developer or sub-project. |
+
+<Tip>
+  Total quota and daily/weekly/monthly periodic quotas can be enabled together—hitting any active cap blocks further requests. Expand any key row in the console to inspect live progress bars for every enabled period.
+</Tip>
+
+### 3. Security and Access Controls
+
+| Setting | Field | Description |
+| --- | --- | --- |
+| Expiration time | `expired_time` | Set a specific expiration timestamp or never expire (`-1`). |
+| Model allowlist | `model_limits_enabled` / `model_limits` | When enabled, restricts the key to explicitly listed model IDs to prevent accidental calls to higher-priced models; single-model restrictions are also detected automatically during one-click console import. |
+| IP allowlist | `allow_ips` | Enter allowed source IPs or CIDR ranges (one per line); leave blank to allow any source IP. |
+| Balance query permission | `allow_user_quota_query` | Controls whether this API key may query the parent account's balance. Enabled by default on new tokens; disable it if you distribute restricted keys and want to hide your total account balance. |
+
+## Expanded Key Row and Quick Setup
+
+In [Console · API Keys](https://dimilinks.com/console/token), click any key row to expand three detail columns:
+
+1. **Access Scope**: Displays the active IP allowlist or "Unlimited".
+2. **Quota Status**: Displays total quota alongside consumption progress for any enabled daily/weekly/monthly limits.
+3. **Quick Setup**:
+   - Every key provides access to the **Magpie / Codex setup guide** (with one-click jump to Magpie import);
+   - Claude and Gemini keys additionally show one-click import buttons for **CC Switch** and **Cherry Studio**.
+
+See [One-Click Client Setup](/en/integrations/one-click-setup) for full details.
+
+## Console and Platform Feature Map
+
+| Page | Path | Primary Purpose |
+| --- | --- | --- |
+| Console Overview | `/console` | View account balance, primary gateway URL, recent spend, and quick setup shortcuts |
+| API Keys | `/console/token` | Create, toggle, configure limits, copy keys, and trigger one-click client imports |
+| Usage Logs | `/console/logs` | Search per-request latency, tokens, and costs by time, model, or token, with export support |
+| Model Pricing | `/console/pricing` | View authenticated per-group rates and model capabilities |
+| Billing & Top-Up | `/console/topup` | Online top-up, redemption codes, and billing history |
+| Personal Settings | `/console/settings` | Account security, Passkey / OAuth bindings, and low-balance alert thresholds |
+| Creation Studio | `/create` | Call image and video generation models directly in the browser with no code |
+| Infinite Canvas | `/console/canvas` | Chain multi-step image-to-image, reference image, and video workflows visually |
+| Asset Library | `/console/library` | Browse and manage historical outputs created in Creation Studio and Infinite Canvas |
+| Service Status | `/status` | Public real-time health status and availability monitor |
+| Changelog | `/changelog` | Platform releases covering new models, endpoint upgrades, and feature launches |

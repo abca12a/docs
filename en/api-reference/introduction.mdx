@@ -1,46 +1,60 @@
 ---
-title: "API reference"
-description: "Fundamentals and routing overview for the unified DimiLinks API."
+title: "API Overview & Protocol Boundaries"
+description: "DimiLinks unified gateway URL, production-ready protocols, async task workflows, and clear boundaries for reserved routes."
 icon: "terminal"
 ---
 
-## Request URL
+All public APIs are served from `https://api-direct.dimilinks.com` and share a single console-issued API key system with group-based routing and billing.
 
-All public API requests use `api-direct.dimilinks.com`. The recommended request URL for model APIs is `https://api-direct.dimilinks.com/v1`, and all authenticated model endpoints share the same Bearer key.
+## Base URL Conventions
 
-| Client type | Base URL to configure | Behavior |
+| Protocol Family | Client Base URL | Example Full Gateway Path |
 | --- | --- | --- |
-| OpenAI-compatible SDK or generic HTTP client | `https://api-direct.dimilinks.com/v1` | Append routes such as `/chat/completions`, `/models`, and `/images/*` directly |
-| Official Anthropic SDK or Claude Code | `https://api-direct.dimilinks.com/` | The client appends `/v1/messages`; do not include `/v1` twice |
+| OpenAI-compatible (text / image / video / models) | `https://api-direct.dimilinks.com/v1` | `POST /v1/chat/completions` |
+| Anthropic native (full Claude lineup) | `https://api-direct.dimilinks.com/` | `POST /v1/messages` |
+| Gemini native (full Gemini lineup) | `https://api-direct.dimilinks.com/` | `POST /v1beta/models/{model}:generateContent` |
+| Public pricing & status (no auth) | `https://api-direct.dimilinks.com` | `GET /api/pricing` · `GET /api/status` |
 
-See [Authentication](/en/api-reference/authentication) for details.
+## Production-Ready Core Routes
 
-## Route overview
-
-| Method | Full URL | Description |
+| Method | Full Path | Protocol & Purpose |
 | --- | --- | --- |
-| `GET` | `https://api-direct.dimilinks.com/v1/models` | List the models available to the current key |
-| `POST` | `https://api-direct.dimilinks.com/v1/chat/completions` | OpenAI-compatible chat for GPT; also supports Claude and other text models through the OpenAI protocol |
-| `POST` | `https://api-direct.dimilinks.com/v1/messages` | Native Anthropic protocol; recommended for the Claude SDK and Claude Code |
-| `POST` | `https://api-direct.dimilinks.com/v1/images/generations` | Text-to-image generation with JSON reference-image extensions |
-| `POST` | `https://api-direct.dimilinks.com/v1/images/edits` | Multipart image-to-image generation and editing |
-| `POST` | `https://api-direct.dimilinks.com/v1/videos/generations` | Text-to-video and reference-image-to-video generation |
-| `GET` | `https://api-direct.dimilinks.com/v1/tasks/{task_id}` | Shared image and video task retrieval |
-| `GET` | `https://api-direct.dimilinks.com/v1/videos/{task_id}/content` | Direct video task result (authentication required) |
-| `GET` | `https://lmage2.dimilinks.com/p/img/{image_id}/{idx}` | Signed image URL (no Bearer token required; the signature is embedded in the URL) |
+| `GET` | `/api/pricing` | Public groups, model catalog, and pricing rules (no auth required) |
+| `GET` | `/v1/models` | List models enabled for the current API key (supports OpenAI / Anthropic / Gemini headers) |
+| `GET` | `/v1beta/models` | List available models in Gemini native format |
+| `POST` | `/v1/chat/completions` | OpenAI-compatible text chat, multimodal inputs, and tool calling |
+| `POST` | `/v1/messages` | Anthropic native Messages protocol (Prompt Caching, Tool Use, thinking mode) |
+| `POST` | `/v1beta/models/{model}:generateContent` | Gemini native content generation (use `:streamGenerateContent?alt=sse` for streaming) |
+| `POST` | `/v1/images/generations` | Unified image generation (1K–8K, multi-tier quality, reference images; `?async=true` recommended) |
+| `POST` | `/v1/images/edits` | Multipart form upload for reference-based image editing |
+| `GET` | `/v1/tasks/{task_id}` | Async image task status and result polling |
+| `POST` | `/v1/videos` | Unified async video generation (Seedance / Wan / HappyWan) |
+| `GET` | `/v1/videos/{task_id}` | Video task status and progress polling |
+| `GET` | `/v1/videos/{task_id}/content` | Video output download (Bearer auth required) |
+| `GET` | `https://lmage2.dimilinks.com/p/img/{id}/{idx}` | 24-hour signed direct image delivery URL (no Bearer header required) |
 
-## Protocol conventions
+## Recommended Async Flows
 
-- Text chat: compatible with the official OpenAI and Anthropic SDKs; point the SDK's base URL to DimiLinks.
-- Images: responses follow OpenAI Images conventions. `data[].url` may be a relative path, an HTTPS URL, or a Data URL.
-- Videos: asynchronous by default. Submission returns a `task_id` immediately; poll `/v1/tasks/{task_id}` for progress.
-
-## Recommended asynchronous workflow
+Image and video generation can take tens of seconds to several minutes. Always use asynchronous submission in production to avoid gateway or HTTP client timeouts:
 
 ```text
-POST https://api-direct.dimilinks.com/v1/images/generations?async=true   # Submit an image task
-POST https://api-direct.dimilinks.com/v1/videos/generations              # Submit a video task (always asynchronous)
-GET  https://api-direct.dimilinks.com/v1/tasks/{task_id}                 # Shared task retrieval
+# Async image flow
+POST https://api-direct.dimilinks.com/v1/images/generations?async=true
+GET  https://api-direct.dimilinks.com/v1/tasks/{task_id}
+
+# Async video flow (asynchronous by default)
+POST https://api-direct.dimilinks.com/v1/videos
+GET  https://api-direct.dimilinks.com/v1/videos/{task_id}
+GET  https://api-direct.dimilinks.com/v1/videos/{task_id}/content
 ```
 
-Image and video generation times vary. The asynchronous workflow avoids long-lived connections, gateway timeouts, and tasks being lost when a page closes.
+## Reserved Routes & Protocol Boundaries
+
+The gateway reserves standard compatibility routes for several extended protocols that do not yet have full public catalog coverage or remain under verification. Keep these boundaries in mind when planning your integration:
+
+| Protocol / Route | Current Status | Recommended Alternative |
+| --- | --- | --- |
+| `POST /v1/responses` (including WebSocket) | Direct protocol is still undergoing full-model verification; not yet recommended for direct console setup | Connect coding tools and Codex CLI through [Magpie](/en/integrations/codex-cli) onto Chat Completions, or call `/v1/chat/completions` directly |
+| `/v1/embeddings`, `/v1/audio/*`, `/v1/rerank`, `/v1/realtime` | Compatibility routes exist at the gateway layer, but no standalone priced models are currently published in `/api/pricing` | Always treat `GET /api/pricing` as the source of truth for live availability |
+| `/v1beta/models/{model}:countTokens` | Not implemented; explicitly returns `404` | Estimate tokens locally or read exact counts from `usageMetadata` in generation responses |
+| `/v1/images/variations`, `/v1/files`, `/v1/fine-tunes` | Not enabled; requests return a not-implemented error | For image-to-image workflows, use `/v1/images/generations` (`image_urls`) or `/v1/images/edits` |

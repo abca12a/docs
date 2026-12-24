@@ -1,13 +1,13 @@
 ---
-title: "Create chat completion"
-description: "Call Claude, GPT, and other text models through the OpenAI-compatible protocol."
-openapi: "POST /chat/completions"
+title: "OpenAI-Compatible Chat Completions"
+description: "Call GPT-6.3, Claude 5.6, Gemini 4, and Chinese foundation models via POST /v1/chat/completions using the OpenAI-compatible protocol."
+openapi: "POST /v1/chat/completions"
 icon: "message"
 ---
 
-`/v1/chat/completions` is the recommended DimiLinks chat endpoint. Its request and response structures match the official OpenAI endpoint, so you can use the OpenAI SDK directly. Set `model` to the name of a text model available to the current key to call Claude, GPT, or another model.
+`POST /v1/chat/completions` is DimiLinks' broadest text and multimodal chat endpoint. Requests and responses conform to the OpenAI Chat Completions specification, allowing you to use the official OpenAI SDK across GPT, Claude, Gemini, DeepSeek, GLM, Kimi, Qwen, and MiniMax models.
 
-## Request URL
+## Endpoint
 
 ```http
 POST https://api-direct.dimilinks.com/v1/chat/completions
@@ -15,47 +15,50 @@ Content-Type: application/json
 Authorization: Bearer <DIMILINKS_API_KEY>
 ```
 
-## Basic example
+## Basic Chat Example
 
 ```bash
 curl "https://api-direct.dimilinks.com/v1/chat/completions" \
   -H "Authorization: Bearer $DIMILINKS_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-sonnet-5",
+    "model": "gpt-6.3-astra",
     "messages": [
-      {"role": "system", "content": "You are a concise assistant."},
-      {"role": "user", "content": "Explain Pluto in one sentence."}
+      {"role": "system", "content": "You are a concise technical advisor."},
+      {"role": "user", "content": "Summarize the key improvements of HTTP/3 over HTTP/2."}
     ]
   }'
 ```
 
-Response (abridged):
+Example response (excerpt):
 
 ```json
 {
   "id": "chatcmpl_xxx",
   "object": "chat.completion",
-  "created": 1777080000,
-  "model": "claude-sonnet-5",
+  "created": 1798080000,
+  "model": "gpt-6.3-astra",
   "choices": [
     {
       "index": 0,
-      "message": { "role": "assistant", "content": "..." },
+      "message": {
+        "role": "assistant",
+        "content": "HTTP/3 runs over QUIC on top of UDP, eliminating TCP head-of-line blocking while building in TLS 1.3 encryption and seamless connection migration."
+      },
       "finish_reason": "stop"
     }
   ],
   "usage": {
-    "prompt_tokens": 32,
-    "completion_tokens": 24,
-    "total_tokens": 56
+    "prompt_tokens": 30,
+    "completion_tokens": 45,
+    "total_tokens": 75
   }
 }
 ```
 
-## Streaming
+## Streaming Output (SSE)
 
-Add `"stream": true` to the request. The server returns incremental chunks as `text/event-stream` and ends with `data: [DONE]`.
+Set `"stream": true` in the request body to stream `chat.completion.chunk` events over `text/event-stream`, ending with `data: [DONE]`:
 
 ```bash
 curl "https://api-direct.dimilinks.com/v1/chat/completions" \
@@ -63,99 +66,40 @@ curl "https://api-direct.dimilinks.com/v1/chat/completions" \
   -H "Content-Type: application/json" \
   -N \
   -d '{
-    "model": "gpt-5.5",
+    "model": "gpt-6.3-astra",
     "stream": true,
     "messages": [
-      {"role": "user", "content": "Write a four-line poem about the deep sea."}
+      {"role": "user", "content": "Write a minimal concurrency-safe cache example in Go."}
     ]
   }'
 ```
 
-Each event has this structure:
+## Common Request Parameters
 
-```text
-data: {"id":"chatcmpl_xxx","object":"chat.completion.chunk","model":"gpt-5.5",
-"choices":[{"index":0,"delta":{"content":"Far"},"finish_reason":null}]}
-```
+Beyond the core parameters below, additional model-specific fields supported by the target model are passed through transparently:
 
-## Parameters
-
-The table lists common fields. Any unlisted field is passed through to the model service when the model supports it.
-
-| Parameter | Type | Default | Description |
+| Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `model` | string | Required | Model ID, such as `claude-sonnet-5`, `claude-opus-4-8`, `gpt-5.5`, `gpt-5.6-terra`, or `qwen3.7-max`. |
-| `messages` | array | Required | Message array containing at least one `role=user` item. Supported roles are `system` / `user` / `assistant` / `tool`. |
-| `stream` | boolean | `false` | When `true`, returns SSE streaming chunks. |
-| `temperature` | number | Model default | Sampling temperature from 0 to 2. |
-| `top_p` | number | Model default | Nucleus sampling probability from 0 to 1. |
-| `max_tokens` | integer | Model default | Maximum tokens in one response; we recommend setting it explicitly for Claude models. |
-| `stop` | string \| string[] | Empty | Stop generation when one of these sequences is matched. |
-| `presence_penalty` | number | `0` | Penalty for repeating topics, from -2 to 2. |
-| `frequency_penalty` | number | `0` | Penalty for repeating words, from -2 to 2. |
-| `tools` | array | Empty | Tool definitions compatible with OpenAI Tool Calling. |
-| `tool_choice` | string \| object | `auto` | Controls whether a specific tool must be called. |
-| `response_format` | object | Empty | Requests JSON output, for example `{ "type": "json_object" }`. |
-| `user` | string | Empty | End-user identifier for auditing and rate limiting. |
+| `model` | string | Yes | Active model ID, such as `gpt-6.3-astra`, `claude-sonnet-5-6`, `gemini-4-neon`, or `deepseek-v4-pro`. |
+| `messages` | array | Yes | Conversation message list supporting `system`, `user`, `assistant`, and `tool` roles plus multimodal image/file content blocks. |
+| `stream` | boolean | No | Defaults to `false`; set to `true` to enable SSE streaming. |
+| `temperature` | number | No | Sampling temperature (0–2). |
+| `top_p` | number | No | Nucleus sampling probability (0–1). |
+| `max_tokens` | integer | No | Maximum output tokens; explicitly setting this is recommended when calling Claude models through this endpoint. |
+| `stop` | string \| string[] | No | Stop sequence(s). |
+| `tools` / `tool_choice` | array / string \| object | No | OpenAI-style function calling definitions and invocation strategy. |
+| `response_format` | object | No | Structured output constraints, such as `{"type": "json_object"}` or a JSON Schema. |
+| `group` | string | No | Optional explicit target group name (defaults to automatic routing via the key's bound group). |
+| `user` | string | No | End-user identifier from your application for auditing and abuse tracking. |
 
-## Recommended models
-
-| Scenario | Models |
-| --- | --- |
-| General chat / long documents | `claude-sonnet-5`, `claude-opus-4-8`, `gpt-5.5` |
-| Complex reasoning / coding | `claude-opus-4-8`, `kimi-k2.7-code`, `gpt-5.6-terra` |
-| Chinese-language and general tasks | `qwen3.7-max`, `glm-5.2`, `MiniMax-M3` |
-| Low-cost batch tasks | `claude-haiku-4-5`, `gpt-5.4-mini`, `deepseek-v4-flash` |
-| Multimodal vision | `gpt-image-2` is dedicated to image generation. Visual chat support varies by model; first inspect `input_modalities` from `/v1/models`. |
-
-## Call with the OpenAI SDK
-
-Python:
-
-```python
-from openai import OpenAI
-
-client = OpenAI(
-    api_key="sk-...",
-    base_url="https://api-direct.dimilinks.com/v1",
-)
-
-response = client.chat.completions.create(
-    model="claude-sonnet-5",
-    messages=[
-        {"role": "system", "content": "You are a rigorous assistant."},
-        {"role": "user", "content": "Explain the Fourier transform."},
-    ],
-    max_tokens=1024,
-)
-
-print(response.choices[0].message.content)
-```
-
-Node.js:
-
-```ts
-import OpenAI from 'openai'
-
-const client = new OpenAI({
-  apiKey: process.env.DIMILINKS_API_KEY,
-  baseURL: 'https://api-direct.dimilinks.com/v1',
-})
-
-const response = await client.chat.completions.create({
-  model: 'gpt-5.5',
-  messages: [{ role: 'user', content: 'Hello' }],
-})
-```
-
-## Tool calling
+## Tool Calling
 
 ```bash
 curl "https://api-direct.dimilinks.com/v1/chat/completions" \
   -H "Authorization: Bearer $DIMILINKS_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-sonnet-5",
+    "model": "gpt-6.3-astra",
     "messages": [
       {"role": "user", "content": "Check the current weather in Tokyo."}
     ],
@@ -164,12 +108,10 @@ curl "https://api-direct.dimilinks.com/v1/chat/completions" \
         "type": "function",
         "function": {
           "name": "get_weather",
-          "description": "Retrieve the current weather for a city",
+          "description": "Get the current weather for a given city",
           "parameters": {
             "type": "object",
-            "properties": {
-              "city": {"type": "string"}
-            },
+            "properties": { "city": { "type": "string" } },
             "required": ["city"]
           }
         }
@@ -178,8 +120,50 @@ curl "https://api-direct.dimilinks.com/v1/chat/completions" \
   }'
 ```
 
-When the model returns `tool_calls`, execute the tool, add its result to `messages` as a `role=tool` message, and call the endpoint again.
+When the model returns `tool_calls`, execute the requested function and append the result to `messages` with `role: "tool"` for the next turn.
 
-## Error handling
+## Official SDK Examples
 
-Failed requests return the OpenAI-style `error` wrapper. See [Errors](/en/api-reference/errors). If a remote connection closes during a streaming request, the final event may not be `[DONE]`; treat a closed connection as a retryable error as well.
+<Tabs>
+  <Tab title="Python">
+    ```python
+    import os
+    from openai import OpenAI
+
+    client = OpenAI(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        base_url="https://api-direct.dimilinks.com/v1",
+    )
+
+    resp = client.chat.completions.create(
+        model="gpt-6.3-astra",
+        messages=[{"role": "user", "content": "List three essentials for zero-downtime blue-green deployments."}],
+        max_tokens=1024,
+    )
+    print(resp.choices[0].message.content)
+    ```
+  </Tab>
+  <Tab title="Node.js / TypeScript">
+    ```ts
+    import OpenAI from 'openai'
+
+    const client = new OpenAI({
+      apiKey: process.env.DIMILINKS_API_KEY,
+      baseURL: 'https://api-direct.dimilinks.com/v1',
+    })
+
+    const resp = await client.chat.completions.create({
+      model: 'gpt-6.3-astra',
+      messages: [{ role: 'user', content: 'List three essentials for zero-downtime blue-green deployments.' }],
+      max_tokens: 1024,
+    })
+    console.log(resp.choices[0].message.content)
+    ```
+  </Tab>
+</Tabs>
+
+## Protocol Selection Tips
+
+- For Claude models when you need native Prompt Caching or thinking mode, use [Anthropic Messages](/en/api-reference/messages/create).
+- For Gemini models when you want native multimodal features and official Google SDK behavior, use [Gemini Native Chat](/en/api-reference/gemini/generate-content).
+- If a streaming connection drops before `data: [DONE]`, treat it as a retryable failure; see [Error Handling](/en/api-reference/errors).

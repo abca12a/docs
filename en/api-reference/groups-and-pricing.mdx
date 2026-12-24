@@ -1,192 +1,149 @@
 ---
-title: "Model groups & pricing"
-description: "DimiLinks exposes models through groups, and the group directly determines the billing multiplier."
+title: "Groups & Pricing"
+description: "Query GET /api/pricing for all 9 active DimiLinks groups, multipliers, tiered billing expressions, image resolution/quality tiers, and reference image fees."
+openapi: "GET /api/pricing"
 icon: "scale-balanced"
 ---
 
-Models on DimiLinks belong to different groups, and the selected group directly determines the final cost. The following constraints apply before a request can run:
+Every model on DimiLinks belongs to one or more **groups**. A group determines two things: **routing access** (your API key must include at least one group enabled for the target model) and the **final billing multiplier** (`group_ratio`).
 
-- Each model is available only in a fixed set of groups. For example, `claude-opus-4-8` is available only in Claude groups; the `default` group cannot run Claude.
-- Your API key has its own set of available groups. That set must intersect the target model's available groups for the request to succeed.
-- You cannot extrapolate the cost of the same prompt linearly across models or groups. Billing uses "official price × model multiplier × group multiplier," and combinations may differ by dozens of times.
+<Warning>
+  Never hardcode prices or group lists as permanent constants. Treat the public, unauthenticated endpoint `GET https://api-direct.dimilinks.com/api/pricing` as your runtime source of truth and refresh it on a **10–30 minute TTL** (do not cache indefinitely using only `pricing_version`).
+</Warning>
 
-> Do not hardcode multipliers. Groups and prices may change at any time. Treat the `GET /api/pricing` response as the runtime source of truth.
+## The 9 Active Groups & Multipliers
 
-## Authoritative endpoint
+The table below reflects the live groups returned by `GET /api/pricing` (verified 2026-12-24). **Pay special attention to the two group names marked with "(double space)"**:
+
+| Group Name (Exact Literal) | Multiplier (`group_ratio`) | Default Auto Group | Positioning & Model Coverage |
+| --- | ---: | --- | --- |
+| `Open ai 特价 pro 不降智` | `0.3` | **Yes** (`auto_groups`) | Primary recommended GPT tier · full GPT-6.3 / 6.2 / 6.1 / 6 / 5.6 lineup (8 models) |
+| `Open ai 特价` | `0.1` | No | Economy GPT tier · high cost-efficiency GPT-6.3 / 6.2 / 6.1 / 6 / 5.6 route (6 models) |
+| `Open ai  UltraFast` *(double space)* | `0.45` | No | Ultra-fast GPT tier · 8× high-throughput GPT-6.3 / 6.2 route (3 models) |
+| `Claude Code  MAX` *(double space)* | `1.15` | No | Full Claude lineup · Sonnet / Opus 5.6, 5.5, 5, 4.x, and Fable (14 models) |
+| `Gemini` | `0.5` | No | Full Gemini lineup · Gemini 4 Neon / Carbon / Hydrogen and 3.8 Flash (4 models) |
+| `国模 特价` | `0.2` | No | Chinese foundation models · DeepSeek / GLM / Kimi / Qwen / MiniMax (10 models) |
+| `生图` | `1` | No | All 14 image generation models (GPT-Image 2 / 2.5 / 2.6 and Nano Banana series) |
+| `Seedance 特价` | `1` | No | Seedance 2.0 / 2.5 video lineup (7 models, per-second and per-call) |
+| `Wan 特价` | `1` | No | Wan 3.0 / HappyWan per-second video lineup (480p–1080p, 6 models) |
+
+<Warning>
+  **Double-space alert**: `Claude Code  MAX` contains **2 spaces** between `Code` and `MAX`, and `Open ai  UltraFast` contains **2 spaces** between `ai` and `UltraFast`. Passing a single space in the request `group` field immediately returns `403 model_not_allowed`.
+</Warning>
+
+## Authoritative Endpoint: `GET /api/pricing`
 
 ```bash
-curl https://api-direct.dimilinks.com/api/pricing
+curl "https://api-direct.dimilinks.com/api/pricing"
 ```
 
-This public endpoint requires no authentication and returns all live groups, public group descriptions, models, and multipliers:
+Example response (excerpt):
 
 ```json
 {
   "success": true,
   "pricing_version": "a42d372ccf0b5dd13ecf71203521f9d2",
+  "auto_groups": ["Open ai 特价 pro 不降智"],
   "group_ratio": {
-    "default": 1,
-    "open ai 特价": 0.5,
-    "claude 特价": 0.3,
-    "claude-max": 0.8,
-    "gpt-image-2": 1
+    "Claude Code  MAX": 1.15,
+    "Gemini": 0.5,
+    "Open ai  UltraFast": 0.45,
+    "Open ai 特价": 0.1,
+    "Open ai 特价 pro 不降智": 0.3,
+    "Seedance 特价": 1,
+    "Wan 特价": 1,
+    "国模 特价": 0.2,
+    "生图": 1
   },
   "usable_group": {
-    "default": "",
-    "open ai 特价": "OpenAI economy tier",
-    "claude 特价": "Claude economy tier",
-    "claude-max": "Claude MAX tier",
-    "gpt-image-2": ""
+    "Open ai 特价 pro 不降智": "主力推荐 · GPT-6.3/6.2 原生高智不降智，双站热备",
+    "Gemini": "Gemini 全系 · 支持 Gemini 4 Neon / Carbon / Hydrogen 与 3.8 Flash"
   },
-  "auto_groups": [],
   "supported_endpoint": {
-    "openai":      { "path": "/v1/chat/completions",   "method": "POST" },
-    "anthropic":   { "path": "/v1/messages",           "method": "POST" },
-    "image_generation": { "path": "/v1/images/generations", "method": "POST" },
-    "image_edits": { "path": "/v1/images/edits", "method": "POST" }
+    "anthropic": { "path": "/v1/messages", "method": "POST" },
+    "gemini": { "path": "/v1beta/models/{model}:generateContent", "method": "POST" },
+    "image-generation": { "path": "/v1/images/generations", "method": "POST" },
+    "openai": { "path": "/v1/chat/completions", "method": "POST" }
   },
+  "vendors": [
+    { "id": 1, "name": "OpenAI", "icon": "OpenAI" },
+    { "id": 3, "name": "Anthropic", "icon": "Claude.Color" },
+    { "id": 4, "name": "Google", "icon": "Gemini.Color" }
+  ],
   "data": [
     {
-      "model_name": "gpt-5.5",
-      "enable_groups": ["open ai 特价", "default"],
-      "model_ratio": 2.5,
-      "completion_ratio": 6,
-      "cache_ratio": 0.1,
+      "model_name": "gpt-6.3-astra",
+      "enable_groups": ["Open ai 特价", "Open ai  UltraFast", "Open ai 特价 pro 不降智"],
+      "supported_endpoint_types": ["openai"],
       "quota_type": 0,
-      "model_price": 0,
-      "supported_endpoint_types": ["openai"]
-    },
-    {
-      "model_name": "claude-opus-4-8",
-      "enable_groups": ["claude 特价", "claude-max"],
-      "model_ratio": 2.5,
+      "model_ratio": 4,
       "completion_ratio": 5,
-      "cache_ratio": 0.1,
-      "quota_type": 0,
-      "model_price": 0,
-      "supported_endpoint_types": ["anthropic", "openai"]
-    },
-    {
-      "model_name": "gpt-image-2",
-      "enable_groups": ["gpt-image-2", "default"],
-      "model_ratio": 0,
-      "completion_ratio": 0,
-      "cache_ratio": null,
-      "quota_type": 1,
-      "model_price": 0.08,
-      "resolution_options": [
-        { "resolution": "1k", "model_price": 0.08, "max_n": 1 },
-        { "resolution": "2k", "model_price": 0.15, "max_n": 4 },
-        { "resolution": "4k", "model_price": 0.30, "max_n": 4 }
-      ],
-      "supported_endpoint_types": ["image_generation", "image_edits"]
+      "create_cache_ratio": 1.25,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "len < 272000 ? tier(\"standard\", p * 8 + c * 40 + cr * 0.4 + cc * 10) : tier(\"long_context\", p * 16 + c * 60 + cr * 0.8 + cc * 20)",
+      "tags": "Reasoning,Tools,Files,Vision"
     }
   ]
 }
 ```
 
-## Field definitions
+## Response Field Reference
 
-| Field | Meaning |
+### Top-Level Fields
+
+| Field | Description |
 | --- | --- |
-| `group_ratio` | Multiplier map for all current groups; the sole authoritative source |
-| `usable_group` | Public descriptions for groups, suitable for documentation or UI display |
-| `auto_groups` | The server's allowlist for automatic groups; only groups listed here may be resolved to a specific model through automatic selection |
-| `data[].enable_groups` | Groups supported by the model; the request must match at least one |
-| `data[].model_ratio` | Input-token multiplier relative to the official baseline |
-| `data[].completion_ratio` | Output-token multiplier, applied as a multiple of `model_ratio` |
-| `data[].cache_ratio` | Multiplier for cache-hit input; `null` means the model does not distinguish cached input |
-| `data[].quota_type` | `0` for token-based billing; `1` for per-request billing |
-| `data[].model_price` | Price per request when `quota_type=1` |
-| `pricing_version` | Billing snapshot version, used as a client cache key; retrieve fresh data when it changes |
+| `group_ratio` | Dictionary mapping each group name to its billing multiplier. |
+| `usable_group` | Developer-facing descriptions for each group. |
+| `auto_groups` | Auto-routing group allowlist, currently `["Open ai 特价 pro 不降智"]`. |
+| `supported_endpoint` | Map of endpoint keys to HTTP methods and paths; currently defines 4 exact keys: `anthropic`, `gemini`, `image-generation` (note the hyphen), and `openai`. |
+| `vendors` | Model vendor metadata array (`id`, `name`, `icon`) referenced by `data[].vendor_id`. |
+| `pricing_version` | Version identifier string. **Note**: this value may stay unchanged after model or price updates—never use it alone as a permanent cache key; always combine with a TTL or response-body hash. |
 
-## How callers select a group
+### Model Entry Fields (`data[]`)
 
-There are two ways to select a group in a request:
+| Field | Description |
+| --- | --- |
+| `model_name` | Exact model ID to pass in API requests. |
+| `enable_groups` | Array of groups authorized to invoke this model. |
+| `supported_endpoint_types` | Array of endpoint keys supported by this model (referencing keys in `supported_endpoint`). |
+| `quota_type` | `0` for usage/expression-based billing; `1` for fixed per-call or per-tier pricing. |
+| `model_ratio` / `completion_ratio` | Input multiplier and output-to-input ratio for standard token billing. |
+| `cache_ratio` / `create_cache_ratio` | Cache read and cache write multipliers (for example, `1.25` means cache writes cost 1.25× the input rate). |
+| `billing_mode` / `billing_expr` | Structured tiered billing mode (such as `tiered_expr`) and live billing expression covering long-context thresholds (272K / 100K), weekday peak/off-peak windows (DeepSeek V4/V4.1), and per-second video rates (`u("seconds") * 0.65`). |
+| `billing_usage_schema` | Schema declaring usage variables consumed by the billing expression (included when configured). |
+| `resolution_options` | Image pricing matrix listing `resolution`, `model_price`, and optional `quality` (`low`/`medium`/`high`/`xhigh`/`max`/`auto`). |
+| `reference_image_price` | Additional per-reference-image fee (CNY/image) for image models; for example, `0.06` for `gpt-image-2.5` / `2.6` and `0.02` for `gemini-nano-banana-3`. Omitted when reference images incur no extra charge. |
+| `request_parameters` | Dynamic parameter constraints for task-based models such as video (duration `seconds`, `resolution`, aspect `ratio`, `generate_audio`, and reference media caps). |
+| `alias_of` | Alias target declaration emitted when a model is configured as an alias. |
 
-1. **Omit `group` (recommended):** The server calculates "API key groups ∩ model `enable_groups`," then selects one using `auto_groups` and internal priority. This default workflow is sufficient for most callers.
-2. **Pass `group` explicitly:** Add a value such as `"group": "claude 特价"` to the request body. The group must belong to both the API key's available groups and the model's `enable_groups`; otherwise, the API returns `403 model_not_allowed`.
+## The Four Billing Modes
+
+1. **Standard Token Billing** (`quota_type = 0`, no `billing_mode`):
+   - `Cost = (input_tokens × model_ratio + output_tokens × model_ratio × completion_ratio + cache_terms) × group_ratio`
+2. **Tiered / Time-Window Expression Billing** (`billing_mode = "tiered_expr"`):
+   - **Long-context tiers**: For instance, GPT-6.3/6.2 models split at `272,000` tokens, while `claude-haiku-5-5` splits at `100,000` tokens (and includes 1-hour cache write pricing `cc1h`).
+   - **Weekday peak / off-peak pricing**: `deepseek-v4-pro` and `deepseek-v4.1-flash` variants apply peak rates on `Asia/Shanghai` weekdays during 09:00–12:00 and 14:00–18:00 and half-price off-peak rates outside those windows.
+   - **Per-second video billing**: Per-second `Seedance 特价` models and all `Wan 特价` models bill via `u("seconds") * unit_price`, and `Wan 特价` explicitly charges **no extra fee for reference videos**.
+3. **Image Resolution × Quality + Reference Image Billing** (`quota_type = 1`, `生图` group):
+   - Billed as the matching `(resolution, quality)` unit price in `resolution_options` × generated image count `n`, plus `reference_image_count × reference_image_price` (when applicable).
+4. **Fixed Per-Call Video Billing** (`quota_type = 1`, such as `seedance-2.0-fast-720p`, `seedance-2.0-720p-9x16`, and `seedance-2.5-720p-call`):
+   - Billed at the flat `model_price` per generation call.
+
+## Selecting a Group per Request
+
+1. **Omit `group` (recommended)**: The gateway automatically computes `API key bound group ∩ model enable_groups`, avoiding double-space typos.
+2. **Pass `group` explicitly**: Only when a key has multiple groups and you want to pin a specific rate tier, include `"group": "<exact_group_name>"` in the request body:
 
 ```bash
-curl https://api-direct.dimilinks.com/v1/chat/completions \
+curl "https://api-direct.dimilinks.com/v1/chat/completions" \
   -H "Authorization: Bearer $DIMILINKS_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-opus-4-8",
-    "messages": [{"role": "user", "content": "Hello"}],
-    "group": "claude 特价"
+    "model": "gpt-6.3-astra",
+    "group": "Open ai  UltraFast",
+    "messages": [{"role": "user", "content": "Hello"}]
   }'
 ```
 
-Specify `group` only when one API key has multiple eligible target groups and your application must consistently use one of them.
-
-## Billing formulas
-
-For token-billed models (`quota_type = 0`):
-
-```text
-input_cost  = input_tokens         × model_ratio                    × group_ratio
-output_cost = output_tokens        × model_ratio × completion_ratio × group_ratio
-cached_cost = cached_input_tokens  × model_ratio × cache_ratio      × group_ratio   (enabled when cache_ratio is not null)
-total_cost  = input_cost + output_cost + cached_cost
-```
-
-For per-request models (`quota_type = 1`):
-
-```text
-total_cost = model_price × group_ratio × n
-```
-
-`n` is the number of images or videos actually produced by the task. For image endpoints, it is the `n` field in the request body.
-
-## Cost examples
-
-**`claude-opus-4-8` in the `claude 特价` group**, with 1K input tokens and 500 output tokens:
-
-- `model_ratio = 2.5`, `completion_ratio = 5`, `group_ratio = 0.3`
-- `input  = 1000 × 2.5     × 0.3 = 750`
-- `output = 500  × 2.5 × 5 × 0.3 = 1875`
-- `total ≈ 2625` in internal system quota, converted to display currency using the account's `quota_per_unit`
-
-**Comparing `gpt-5.5` in the `default` and `open ai 特价` groups:**
-
-- `default`: `group_ratio = 1`; the full `model_ratio 2.5` × `completion_ratio 6` calculation applies.
-- `open ai 特价`: `group_ratio = 0.5`; the final cost is half the cost in the `default` group.
-
-**One asynchronous 2K image from `gpt-image-2`:**
-
-- The 2K tier has `model_price = 0.15`; `group_ratio` is either `gpt-image-2 = 1` or `default = 1`, so the request costs `0.15`. Read the separate `resolution_options` values for the 1K and 4K tiers instead of applying the 2K price.
-
-## Video billing: two groups, two rules
-
-Video capability is split into two groups with different billing. Confirm which group a model belongs to before calling it; see [Video groups and billing rules](/en/api-reference/videos/groups).
-
-### The `seedance/h3` group: per-second billing (tiered_expr)
-
-`minimax-h3`, `seedance 2.0`, and `seedance 2.5` use per-second billing: cost = per-second price × seconds, with the resolution determining the per-second price (`seedance/h3` group ratio = 1). In `/api/pricing`, these models carry `billing_mode: "tiered_expr"` and a `billing_expr` that declares the per-second price of each resolution tier:
-
-| Model | 480p | 720p | 1080p |
-| --- | ---: | ---: | ---: |
-| `minimax-h3` | ¥0.16/s | ¥0.24/s | ¥0.70/s |
-| `seedance 2.0` | ¥0.60/s | ¥1.00/s | ¥1.80/s |
-| `seedance 2.5` | ¥0.70/s | ¥1.30/s | unsupported |
-
-### The `doubao seedance` group: per-token billing
-
-`doubao-seedance-2-0-260128`, `doubao-seedance-2-0-fast-260128`, `doubao-seedance-2-0-mini-260615`, and `doubao-seedance-2-5-260628` use per-token billing (`quota_type = 0`) and support **720p only**. The `doubao seedance` group ratio is `0.7`, i.e. 30% off the official baseline. Token usage depends on duration × resolution and follows the standard token formula.
-
-## Per-resolution image billing
-
-| Model | 1k | 2k | 4k |
-| --- | ---: | ---: | ---: |
-| `gpt-image-2` | ¥0.08/image | ¥0.15/image | ¥0.30/image |
-| `nano-banana-pro` | ¥0.12/image | ¥0.18/image | ¥0.195/image |
-
-`gpt-image-2.5-flare` / `gpt-image-2.5-sunburst` are billed by token ratio (input 37.5×, output 2×); the actual cost depends on the image size.
-
-## Engineering recommendations
-
-- Retrieve `GET /api/pricing` at startup and build a `model_name → { enable_groups, model_ratio, completion_ratio, cache_ratio, quota_type, model_price }` index. Use `pricing_version` as the cache key.
-- When showing available groups for a model in the UI, read `data[].enable_groups` and the `usable_group` descriptions directly instead of maintaining a separate hardcoded map.
-- Cost estimates must account for all four values: `model_ratio`, `completion_ratio`, `cache_ratio`, and `group_ratio`. Omitting any of them produces an inaccurate estimate.
-- When you see `403 model_not_allowed`, first check whether the API key's available groups cover the target model's `enable_groups`. As a temporary workaround, set `group` explicitly to a group the current key actually has.
+For the complete pricing and capability matrix covering all 63 active models, see [Models & Pricing Overview](/en/models/overview).

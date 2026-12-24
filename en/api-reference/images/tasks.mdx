@@ -1,0 +1,97 @@
+---
+title: "Retrieve Async Image Task"
+description: "Poll async image generation progress via GET /v1/tasks/{task_id} and handle https://lmage2.dimilinks.com/p/img/* 24-hour signed delivery links."
+openapi: "GET /v1/tasks/{task_id}"
+icon: "bars-progress"
+---
+
+After submitting an asynchronous image generation request, poll the public `task_id` (prefixed with `task_`) until the job reaches a terminal state (`SUCCESS` or `FAILURE`).
+
+## Endpoint
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/tasks/task_xxx" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY"
+```
+
+Poll every **3–5 seconds** (or 5–10 seconds for 4K / 8K tasks).
+
+## Response Examples
+
+<Tabs>
+  <Tab title="In Progress (IN_PROGRESS)">
+    ```json
+    {
+      "task_id": "task_xxx",
+      "status": "IN_PROGRESS",
+      "progress": "50%",
+      "fail_reason": "",
+      "created_at": 1798080000,
+      "finished_at": 0,
+      "data": {
+        "task_id": "task_xxx",
+        "status": "in_progress",
+        "data": []
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Succeeded (SUCCESS)">
+    ```json
+    {
+      "task_id": "task_xxx",
+      "status": "SUCCESS",
+      "progress": "100%",
+      "fail_reason": "",
+      "created_at": 1798080000,
+      "finished_at": 1798080060,
+      "data": {
+        "created": 1798080000,
+        "task_id": "task_xxx",
+        "status": "success",
+        "data": [
+          {
+            "url": "https://lmage2.dimilinks.com/p/img/img_xxx/0?exp=1798166400000&sig=...",
+            "file_id": "file_xxx"
+          }
+        ]
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Failed (FAILURE)">
+    ```json
+    {
+      "task_id": "task_xxx",
+      "status": "FAILURE",
+      "progress": "100%",
+      "fail_reason": "service_unavailable",
+      "created_at": 1798080000,
+      "finished_at": 1798080045
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Task Lifecycle States
+
+| Status | Meaning | Recommended Client Action |
+| --- | --- | --- |
+| `NOT_START` / `SUBMITTED` / `QUEUED` | Accepted and waiting in queue | Continue polling |
+| `IN_PROGRESS` | Currently generating images | Continue polling; optionally display `progress` |
+| `SUCCESS` | Generation finished | Read `data.data[].url` to display or persist outputs |
+| `FAILURE` | Generation failed (pre-charged amount is refunded automatically) | Surface `fail_reason` and allow the user to revise or retry |
+
+## Signed Image Link Rules (Must Read)
+
+Once `status` reaches `SUCCESS`, generated images appear in **`data.data[]`** (each item includes `url`):
+
+<Warning>
+  **Check the domain spelling: the first letter is lowercase `l` (`lmage2.dimilinks.com`), NOT `i` (`image2`)!**
+  Whenever prepending the host manually, confirm it is `https://lmage2.dimilinks.com`.
+</Warning>
+
+- **Relative path resolution**: If `url` starts with `/p/img/`, prepend `https://lmage2.dimilinks.com` to build the full URL.
+- **No Bearer header required**: Signed links follow `https://lmage2.dimilinks.com/p/img/{id}/{idx}?exp=...&sig=...` with embedded expiration and tamper-proof signatures—do **not** attach `Authorization: Bearer`.
+- **24-hour expiration**: Signed links remain valid for roughly **24 hours**. For permanent storage, download and copy outputs to your own object storage upon completion.
+- **Keep task IDs and image IDs separate**: Always poll with the `task_xxx` ID returned at submission time—never extract `img_xxx` from an image URL to poll, and never call the retired `/v1/images/tasks/{task_id}` path.

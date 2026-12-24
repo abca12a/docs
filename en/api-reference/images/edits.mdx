@@ -1,0 +1,95 @@
+---
+title: "Image Editing (Multipart)"
+description: "Upload local reference images via POST /v1/images/edits for image-to-image editing and multi-image fusion, with per-model reference and n limits."
+openapi: "POST /v1/images/edits"
+icon: "wand-magic-sparkles"
+---
+
+`POST /v1/images/edits` accepts `multipart/form-data` uploads, designed for backend services submitting local image binaries directly for style transfer, local editing, and multi-image fusion.
+
+<Tip>
+  If your reference images are already hosted at public HTTPS URLs or Data URLs, prefer [Image Generation](/en/api-reference/images/generations) with `image_urls` and `?async=true` for lighter payloads and easier async polling.
+</Tip>
+
+## Endpoint
+
+```http
+POST https://api-direct.dimilinks.com/v1/images/edits
+Content-Type: multipart/form-data
+Authorization: Bearer <DIMILINKS_API_KEY>
+```
+
+Upload at least one reference image file (maximum **20 MB** per file).
+
+## Single-Image Editing Example
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/images/edits" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -F "model=gpt-image-2.5-flare" \
+  -F "prompt=Keep the subject and pose unchanged, and replace the background with a vintage film-style coastal sunset" \
+  -F "size=16:9" \
+  -F "resolution=2k" \
+  -F "quality=high" \
+  -F "n=1" \
+  -F "image=@/path/to/reference.png"
+```
+
+## Multi-Image Fusion Example
+
+For multi-image fusion, repeat the `image[]` form field (staying within the target model's reference image cap):
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/images/edits" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+  -F "model=gpt-image-2.5-ext-flare" \
+  -F "prompt=Blend the color palette and material textures from all three references into a cohesive e-commerce hero product shot" \
+  -F "size=1:1" \
+  -F "resolution=2k" \
+  -F "n=1" \
+  -F "image[]=@/path/to/ref-1.png" \
+  -F "image[]=@/path/to/ref-2.png" \
+  -F "image[]=@/path/to/ref-3.png"
+```
+
+## Supported File Form Fields
+
+| Form Field | Description |
+| --- | --- |
+| `image` | Single-file upload (recommended). |
+| `image[]` | Multi-file array upload (recommended). |
+| `images` / `images[]` | Multi-file compatibility fields. |
+| `image_1`, `image_2`, ... | Numbered multi-file compatibility fields. |
+| `mask` | Optional mask image file. |
+
+## Per-Model Reference Caps, Surcharges & `n` Hard Limits
+
+`/v1/images/edits` shares the exact same capability table and strict `400` validation rules as `/v1/images/generations`:
+
+| Use Case | Recommended Model | Max Reference Images | Reference Fee | Max `n` | Watch Out |
+| --- | --- | ---: | --- | --- | --- |
+| Single-reference retouching | `gpt-image-2.6-flare` / `sunburst` | **1** | +¥0.06/image | 4 | Sending 2 or more references immediately returns `400` |
+| 2–9 references with multi-output | `gpt-image-2.5-flare` / `sunburst` | 9 | +¥0.06/image | 4 (1k–4k) | Use `-ext` models for more than 9 references |
+| 2–9 references (no reference fee) | `gpt-image-2` | 9 | None | `1k`: 1; `2k`/`4k`: 4 | — |
+| 10–15 image fusion (no reference fee) | `gpt-image-2.5-ext-*` / `gemini-nano-banana-2.1-ext` | **15** | None | Strictly **1** | Sending `n > 1` immediately returns `400` |
+| 8K ultra-HD image-to-image | `gemini-nano-banana-3` / `gemini-nano-banana-3-ext` | 14 | Standard +¥0.02/image; ext None | `8k` strictly **1** | Sending `n > 1` at `8k` immediately returns `400` |
+| Budget 1K multi-image fusion | `gpt-image-2.6-ext-*` / `gemini-3.1-flash-lite-image-ext` | **15** | None | Strictly **1** | Sending `2k`/`4k` immediately returns `400` |
+
+## Success Response
+
+Matches the `/v1/images/generations` response schema:
+
+```json
+{
+  "created": 1798080000,
+  "task_id": "task_xxx",
+  "data": [
+    {
+      "url": "https://lmage2.dimilinks.com/p/img/img_xxx/0?exp=1798166400000&sig=...",
+      "file_id": "file_xxx"
+    }
+  ]
+}
+```
+
+See [Retrieve Async Image Task](/en/api-reference/images/tasks) for signed delivery link rules and expiration behavior.

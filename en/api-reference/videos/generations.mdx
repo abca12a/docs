@@ -1,0 +1,135 @@
+---
+title: "Video Generation (Unified Videos API)"
+description: "Generate videos asynchronously via POST /v1/videos across Seedance 特价 (7 models) and Wan 特价 (6 models, including Wan 3.0 and HappyWan)."
+openapi: "POST /v1/videos"
+icon: "film"
+---
+
+All **13 active video models** on DimiLinks use the unified asynchronous endpoint `POST /v1/videos`, organized across **`Seedance 特价`** (7 models) and **`Wan 特价`** (6 models). Submission returns a `task_id` immediately; use [Video Task Status & Download](/en/api-reference/videos/tasks) to poll progress and download the finished MP4.
+
+## Endpoint
+
+```http
+POST https://api-direct.dimilinks.com/v1/videos
+Content-Type: application/json
+Authorization: Bearer <DIMILINKS_API_KEY>
+```
+
+<Warning>
+  **`POST /v1/videos` is not idempotent.** Set your HTTP submission timeout to at least 30 seconds; if a client times out after the server has accepted the request, blindly retrying creates duplicate video jobs and double billing.
+</Warning>
+
+## Quick Examples
+
+<Tabs>
+  <Tab title="Seedance 2.5 Per-Second (720p)">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/videos" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "seedance-2.5-720p-sec",
+        "prompt": "Cinematic rainy Tokyo street at night, slow dolly-in camera movement, neon lights reflecting on wet asphalt",
+        "seconds": 8,
+        "resolution": "720p",
+        "aspect_ratio": "16:9",
+        "generate_audio": true
+      }'
+    ```
+  </Tab>
+  <Tab title="Wan 3.0 Per-Second (1080p + Reference Video)">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/videos" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "wan-3.0-1080p",
+        "prompt": "Follow the character appearance from @image1 and the camera pacing from @video1 to render a sunlit coastal running shot",
+        "seconds": 10,
+        "resolution": "1080p",
+        "aspect_ratio": "16:9",
+        "generate_audio": true,
+        "references": [
+          { "type": "image", "role": "reference", "source": "https://cdn.example.com/character.png" },
+          { "type": "video", "role": "reference", "source": "https://cdn.example.com/camera-motion.mp4" }
+        ]
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+Submission response:
+
+```json
+{
+  "id": "task_xxx",
+  "task_id": "task_xxx",
+  "object": "video",
+  "model": "seedance-2.5-720p-sec",
+  "status": "queued",
+  "progress": 0
+}
+```
+
+## Two Video Groups & All 13 Active Video Models
+
+### 1. `Seedance 特价` Group (7 Models · Per-Second & Per-Call)
+
+| Model ID | Billing | Unit Price | Duration | Resolution | Reference Caps & Constraints |
+| --- | --- | ---: | --- | --- | --- |
+| `seedance-2.0-fast-720p-sec` | Per-second | **¥0.25/s** | 4–15s | 720p | Up to 9 images / 3 videos / 3 audios |
+| `seedance-2.5-flash-720p-sec` | Per-second | **¥0.35/s** | 4–30s | 720p | Up to 10 images / 5 videos / 5 audios |
+| `seedance-2.5-480p-sec` | Per-second | **¥0.40/s** | 4–30s | 480p | Up to 30 images / 10 videos / 10 audios |
+| `seedance-2.5-720p-sec` | Per-second | **¥0.65/s** | 4–30s | 720p | Up to 30 images / 10 videos / 10 audios |
+| `seedance-2.0-fast-720p` | Per-call | **¥3.90/call** | 5 / 10 / 15s | 720p | Flat per-call value tier |
+| `seedance-2.0-720p-9x16` | Per-call | **¥6.00/call** | 5 / 10 / 15s | 720p | **9:16 portrait only**; 9 images / 0 videos / 3 audios (no reference video) |
+| `seedance-2.5-720p-call` | Per-call | **¥8.50/call** | 5 / 10 / 15 / 30s | 720p | 30 images / 0 videos / 10 audios (no reference video; strict real-face moderation) |
+
+### 2. `Wan 特价` Group (6 Models · All Per-Second with Free Reference Videos)
+
+<Tip>
+  All 6 models in `Wan 特价` (Wan 3.0 and HappyWan) charge **no extra fee for reference videos**, and support full 480p / 720p / 1080p resolutions plus `21:9` widescreen framing.
+</Tip>
+
+| Model ID | Billing | Unit Price | Duration | Resolution | Reference Material Caps |
+| --- | --- | ---: | --- | --- | --- |
+| `wan-3.0-480p` | Per-second | **¥0.23/s** | 2–30s | 480p | 10 images / 5 videos / 5 audios (free ref video) |
+| `wan-3.0-720p` | Per-second | **¥0.36/s** | 2–30s | 720p | 10 images / 5 videos / 5 audios (free ref video) |
+| `wan-3.0-1080p` | Per-second | **¥0.72/s** | 2–30s | 1080p | 10 images / 5 videos / 5 audios (free ref video) |
+| `happywan-480p` | Per-second | **¥0.36/s** | 4–45s | 480p | **50 images / 10 videos / 10 audios** (21:9 supported, free ref video) |
+| `happywan-720p` | Per-second | **¥0.36/s** | 4–45s | 720p | **50 images / 10 videos / 10 audios** (21:9 supported, free ref video) |
+| `happywan-1080p` | Per-second | **¥0.65/s** | 4–45s | 1080p | **50 images / 10 videos / 10 audios** (21:9 supported, free ref video) |
+
+## Request Parameters
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `model` | string | Yes | Exact video model ID from the tables above (model IDs encode resolution and billing mode, such as `seedance-2.5-720p-sec` or `wan-3.0-720p`). |
+| `prompt` | string | Yes | Scene and camera-motion description; reference attached media with 1-indexed `@imageN`, `@videoN`, and `@audioN` tags. |
+| `seconds` | integer | No | Output duration in seconds within the model's allowed range (defaults to 5s). Per-second cost = unit price × `seconds`. |
+| `resolution` | string | No | Output resolution (`480p` / `720p` / `1080p`), matching the selected model specification. |
+| `aspect_ratio` / `ratio` | string | No | Frame aspect ratio: `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, or `21:9` (defaults to `16:9`; `seedance-2.0-720p-9x16` supports `9:16` only). |
+| `generate_audio` | boolean | No | Whether to generate synchronized video audio (defaults to `true`). |
+| `references` | array | No | Multimodal reference media array (see below). |
+
+## Reference Media (`references`)
+
+Each entry in `references` must supply a public HTTPS URL directly reachable by the server:
+
+```json
+{
+  "references": [
+    { "type": "image", "role": "reference", "source": "https://cdn.example.com/character.png" },
+    { "type": "video", "role": "reference", "source": "https://cdn.example.com/motion.mp4" },
+    { "type": "audio", "role": "reference", "source": "https://cdn.example.com/dialogue.mp3" }
+  ]
+}
+```
+
+- `type`: `image`, `video`, or `audio`.
+- `role`: `reference` (general reference), `first_frame` (images only), or `last_frame` (images only). Video and audio inputs support `reference` only.
+- Reference attached media explicitly inside `prompt` using `@image1` / `@video1` / `@audio1` tags, keeping each file at or under 100 MB.
+
+## Next Step
+
+Save the returned `task_id` and follow [Video Task Status & Download](/en/api-reference/videos/tasks) to poll until `completed` and download the MP4.
