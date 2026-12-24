@@ -29,7 +29,43 @@
     { "source": "/api-reference/integrations/ccswitch", "destination": "/integrations/one-click-setup" },
     { "source": "/api-reference/integrations/claude-code", "destination": "/integrations/claude-code" },
     { "source": "/api-reference/integrations/codex-cli", "destination": "/integrations/codex-cli" },
-    { "source": "/api-reference/integrations/vscode-and-ides", "destination": "/integrations/ides-and-clients" }
+    { "source": "/api-reference/integrations/vscode-and-ides", "destination": "/integrations/ides-and-clients" },
+
+    { "source": "/en/api-reference/model-guide", "destination": "/en/models/overview" },
+    { "source": "/en/api-reference/chat/anthropic-messages", "destination": "/en/api-reference/messages/create" },
+    { "source": "/en/api-reference/images/gpt-image-2/generation", "destination": "/en/api-reference/images/generations" },
+    { "source": "/en/api-reference/images/gpt-image-2/edits", "destination": "/en/api-reference/images/edits" },
+    { "source": "/en/api-reference/images/gpt-image-2/tasks", "destination": "/en/api-reference/images/tasks" },
+    { "source": "/en/api-reference/images/gpt-image-2/sizes", "destination": "/en/api-reference/images/generations" },
+    { "source": "/en/api-reference/images/nano-banana-pro/generation", "destination": "/en/api-reference/images/generations" },
+    { "source": "/en/api-reference/images/gpt-image-2.5/generation", "destination": "/en/api-reference/images/generations" },
+    { "source": "/en/api-reference/videos/groups", "destination": "/en/models/overview" },
+    { "source": "/en/api-reference/videos/minimax-h3/generation", "destination": "/en/api-reference/videos/generations" },
+    { "source": "/en/api-reference/videos/seedance/generation", "destination": "/en/api-reference/videos/generations" },
+    { "source": "/en/api-reference/videos/grok-imagine-video/generation", "destination": "/en/api-reference/videos/generations" },
+    { "source": "/en/api-reference/videos/grok-imagine-video/tasks", "destination": "/en/api-reference/videos/tasks" },
+    { "source": "/en/api-reference/integrations/ccswitch", "destination": "/en/integrations/one-click-setup" },
+    { "source": "/en/api-reference/integrations/claude-code", "destination": "/en/integrations/claude-code" },
+    { "source": "/en/api-reference/integrations/codex-cli", "destination": "/en/integrations/codex-cli" },
+    { "source": "/en/api-reference/integrations/vscode-and-ides", "destination": "/en/integrations/ides-and-clients" },
+
+    { "source": "/jp/api-reference/model-guide", "destination": "/jp/models/overview" },
+    { "source": "/jp/api-reference/chat/anthropic-messages", "destination": "/jp/api-reference/messages/create" },
+    { "source": "/jp/api-reference/images/gpt-image-2/generation", "destination": "/jp/api-reference/images/generations" },
+    { "source": "/jp/api-reference/images/gpt-image-2/edits", "destination": "/jp/api-reference/images/edits" },
+    { "source": "/jp/api-reference/images/gpt-image-2/tasks", "destination": "/jp/api-reference/images/tasks" },
+    { "source": "/jp/api-reference/images/gpt-image-2/sizes", "destination": "/jp/api-reference/images/generations" },
+    { "source": "/jp/api-reference/images/nano-banana-pro/generation", "destination": "/jp/api-reference/images/generations" },
+    { "source": "/jp/api-reference/images/gpt-image-2.5/generation", "destination": "/jp/api-reference/images/generations" },
+    { "source": "/jp/api-reference/videos/groups", "destination": "/jp/models/overview" },
+    { "source": "/jp/api-reference/videos/minimax-h3/generation", "destination": "/jp/api-reference/videos/generations" },
+    { "source": "/jp/api-reference/videos/seedance/generation", "destination": "/jp/api-reference/videos/generations" },
+    { "source": "/jp/api-reference/videos/grok-imagine-video/generation", "destination": "/jp/api-reference/videos/generations" },
+    { "source": "/jp/api-reference/videos/grok-imagine-video/tasks", "destination": "/jp/api-reference/videos/tasks" },
+    { "source": "/jp/api-reference/integrations/ccswitch", "destination": "/jp/integrations/one-click-setup" },
+    { "source": "/jp/api-reference/integrations/claude-code", "destination": "/jp/integrations/claude-code" },
+    { "source": "/jp/api-reference/integrations/codex-cli", "destination": "/jp/integrations/codex-cli" },
+    { "source": "/jp/api-reference/integrations/vscode-and-ides", "destination": "/jp/integrations/ides-and-clients" }
   ],
   "navigation": {
     "languages": [
@@ -127,14 +163,40 @@
         "navbar": {
           "links": [
             { "label": "Home", "href": "https://dimilinks.com/en" },
-            { "label": "Pricing", "href": "https://dimilinks.com/en/pricing" }
+            { "label": "Pricing", "href": "https://dimilinks.com/en/pricing" },
+            { "label": "Create", "href": "https://dimilinks.com/create" },
+            { "label": "Status", "href": "https://dimilinks.com/status" }
           ],
           "primary": { "type": "button", "label": "Open console", "href": "https://dimilinks.com/console" }
         },
         "tabs": [
           {
             "tab": "Guides",
-            "groups": [{ "group": "Get started", "pages": ["en/index", "en/quickstart"] }]
+            "groups": [
+              {
+                "group": "Get started",
+                "pages": ["en/index", "en/quickstart"]
+              },
+              {
+                "group": "Platform & FAQ",
+                "pages": ["en/guides/console-and-keys", "en/guides/faq"]
+              }
+            ]
+          },
+          {
+            "tab": "Integrations",
+            "groups": [
+              {
+                "group": "Tools & IDEs",
+                "pages": [
+                  "en/integrations/one-click-setup",
+                  "en/integrations/claude-code",
+                  "en/integrations/codex-cli",
+                  "en/integrations/gemini-cli",
+                  "en/integrations/ides-and-clients"
+                ]
+              }
+            ]
           },
           {
             "tab": "API Reference",
@@ -145,55 +207,41 @@
                   "en/api-reference/introduction",
                   "en/api-reference/authentication",
                   "en/api-reference/models",
-                  "en/api-reference/model-guide",
                   "en/api-reference/groups-and-pricing",
                   "en/api-reference/errors"
                 ]
               },
               {
-                "group": "Chat",
-                "pages": ["en/api-reference/chat/completions", "en/api-reference/chat/anthropic-messages"]
-              },
-              {
-                "group": "Images / gpt-image-2",
+                "group": "Text Chat",
                 "pages": [
-                  "en/api-reference/images/gpt-image-2/generation",
-                  "en/api-reference/images/gpt-image-2/edits",
-                  "en/api-reference/images/gpt-image-2/tasks",
-                  "en/api-reference/images/gpt-image-2/sizes"
+                  "en/api-reference/chat/completions",
+                  "en/api-reference/messages/create",
+                  "en/api-reference/gemini/generate-content"
                 ]
               },
               {
-                "group": "Images / more models",
+                "group": "Image Generation",
                 "pages": [
-                  "en/api-reference/images/nano-banana-pro/generation",
-                  "en/api-reference/images/gpt-image-2.5/generation"
+                  "en/api-reference/images/generations",
+                  "en/api-reference/images/edits",
+                  "en/api-reference/images/tasks"
                 ]
               },
               {
-                "group": "Videos / unified video API",
+                "group": "Video Generation",
                 "pages": [
-                  "en/api-reference/videos/groups",
-                  "en/api-reference/videos/minimax-h3/generation",
-                  "en/api-reference/videos/seedance/generation",
+                  "en/api-reference/videos/generations",
                   "en/api-reference/videos/tasks"
                 ]
-              },
+              }
+            ]
+          },
+          {
+            "tab": "Models",
+            "groups": [
               {
-                "group": "Video / grok-imagine-video",
-                "pages": [
-                  "en/api-reference/videos/grok-imagine-video/generation",
-                  "en/api-reference/videos/grok-imagine-video/tasks"
-                ]
-              },
-              {
-                "group": "IDE and CLI integrations",
-                "pages": [
-                  "en/api-reference/integrations/ccswitch",
-                  "en/api-reference/integrations/claude-code",
-                  "en/api-reference/integrations/codex-cli",
-                  "en/api-reference/integrations/vscode-and-ides"
-                ]
+                "group": "Catalog & Pricing",
+                "pages": ["en/models/overview"]
               }
             ]
           }
@@ -204,14 +252,40 @@
         "navbar": {
           "links": [
             { "label": "ホーム", "href": "https://dimilinks.com/ja" },
-            { "label": "料金", "href": "https://dimilinks.com/ja/pricing" }
+            { "label": "料金", "href": "https://dimilinks.com/ja/pricing" },
+            { "label": "作成スタジオ", "href": "https://dimilinks.com/create" },
+            { "label": "稼働状況", "href": "https://dimilinks.com/status" }
           ],
           "primary": { "type": "button", "label": "コンソールを開く", "href": "https://dimilinks.com/console" }
         },
         "tabs": [
           {
             "tab": "ガイド",
-            "groups": [{ "group": "はじめに", "pages": ["jp/index", "jp/quickstart"] }]
+            "groups": [
+              {
+                "group": "はじめに",
+                "pages": ["jp/index", "jp/quickstart"]
+              },
+              {
+                "group": "プラットフォームと FAQ",
+                "pages": ["jp/guides/console-and-keys", "jp/guides/faq"]
+              }
+            ]
+          },
+          {
+            "tab": "クライアント連携",
+            "groups": [
+              {
+                "group": "ツールと IDE",
+                "pages": [
+                  "jp/integrations/one-click-setup",
+                  "jp/integrations/claude-code",
+                  "jp/integrations/codex-cli",
+                  "jp/integrations/gemini-cli",
+                  "jp/integrations/ides-and-clients"
+                ]
+              }
+            ]
           },
           {
             "tab": "API リファレンス",
@@ -222,39 +296,41 @@
                   "jp/api-reference/introduction",
                   "jp/api-reference/authentication",
                   "jp/api-reference/models",
-                  "jp/api-reference/model-guide",
                   "jp/api-reference/groups-and-pricing",
                   "jp/api-reference/errors"
                 ]
               },
               {
-                "group": "チャット",
-                "pages": ["jp/api-reference/chat/completions", "jp/api-reference/chat/anthropic-messages"]
-              },
-              {
-                "group": "画像 / gpt-image-2",
+                "group": "テキストチャット",
                 "pages": [
-                  "jp/api-reference/images/gpt-image-2/generation",
-                  "jp/api-reference/images/gpt-image-2/edits",
-                  "jp/api-reference/images/gpt-image-2/tasks",
-                  "jp/api-reference/images/gpt-image-2/sizes"
+                  "jp/api-reference/chat/completions",
+                  "jp/api-reference/messages/create",
+                  "jp/api-reference/gemini/generate-content"
                 ]
               },
               {
-                "group": "動画 / grok-imagine-video",
+                "group": "画像生成",
                 "pages": [
-                  "jp/api-reference/videos/grok-imagine-video/generation",
-                  "jp/api-reference/videos/grok-imagine-video/tasks"
+                  "jp/api-reference/images/generations",
+                  "jp/api-reference/images/edits",
+                  "jp/api-reference/images/tasks"
                 ]
               },
               {
-                "group": "IDE / CLI 連携",
+                "group": "動画生成",
                 "pages": [
-                  "jp/api-reference/integrations/ccswitch",
-                  "jp/api-reference/integrations/claude-code",
-                  "jp/api-reference/integrations/codex-cli",
-                  "jp/api-reference/integrations/vscode-and-ides"
+                  "jp/api-reference/videos/generations",
+                  "jp/api-reference/videos/tasks"
                 ]
+              }
+            ]
+          },
+          {
+            "tab": "モデルと料金",
+            "groups": [
+              {
+                "group": "モデル一覧",
+                "pages": ["jp/models/overview"]
               }
             ]
           }

@@ -174,9 +174,11 @@ function structureSignature(content) {
 }
 
 const allowedChineseApiLiterals = [
-  ...Object.keys(snapshot.group_ratio ?? {}),
-  ...Object.values(snapshot.usable_group ?? {}),
-].filter(Boolean)
+  ...new Set([
+    ...Object.keys(snapshot.group_ratio ?? {}),
+    ...Object.values(snapshot.usable_group ?? {}),
+  ].filter(Boolean)),
+].sort((a, b) => b.length - a.length)
 
 function stripAllowedChineseApiLiterals(content) {
   return allowedChineseApiLiterals.reduce(

@@ -50,14 +50,25 @@ function normalizeResolutionOptions(opts) {
     .sort((a, b) => `${a.resolution}:${a.quality}`.localeCompare(`${b.resolution}:${b.quality}`))
 }
 
-async function fetchJson(url) {
-  const res = await fetch(url, {
-    headers: { Accept: 'application/json', 'User-Agent': 'dimilinks-docs-drift-check/1.0' },
-  })
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} fetching ${url}`)
+async function fetchJson(url, maxAttempts = 3) {
+  let lastErr
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: { Accept: 'application/json', 'User-Agent': 'dimilinks-docs-drift-check/1.0' },
+      })
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} fetching ${url}`)
+      }
+      return await res.json()
+    } catch (err) {
+      lastErr = err
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, attempt * 500))
+      }
+    }
   }
-  return res.json()
+  throw lastErr
 }
 
 async function main() {
