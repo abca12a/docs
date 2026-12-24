@@ -1,37 +1,1819 @@
 {
   "source": "https://api-direct.dimilinks.com/api/pricing",
-  "verified_at": "2026-07-12",
-  "pricing_version": "a42d372ccf0b5dd13ecf71203521f9d2",
+  "verified_at": "2026-12-24",
+  "auto_groups": [
+    "Open ai 特价 pro 不降智"
+  ],
+  "group_ratio": {
+    "国模 特价": 0.2,
+    "生图": 1,
+    "Claude Code  MAX": 1.15,
+    "Gemini": 0.5,
+    "Open ai  UltraFast": 0.45,
+    "Open ai 特价": 0.1,
+    "Open ai 特价 pro 不降智": 0.3,
+    "Seedance 特价": 1,
+    "Wan 特价": 1
+  },
+  "usable_group": {
+    "国模 特价": "国产模型特价 · DeepSeek / GLM / Kimi / Qwen / MiniMax",
+    "生图": "主力生图 · GPT-Image 2/2.5/2.6 与 NanoBanana Pro",
+    "Claude Code  MAX": "Claude 满血 · 支持 Sonnet/Opus 5.6 与超长上下文高缓存",
+    "Gemini": "Gemini 全系 · 支持 Gemini 4 Neon / Carbon / Hydrogen 与 3.8 Flash",
+    "Open ai  UltraFast": "极速档 · GPT-6.3/6.2 8倍速高吞吐线路",
+    "Open ai 特价": "经济档 · GPT-6.3/6.2 高性价比日常线路",
+    "Open ai 特价 pro 不降智": "主力推荐 · GPT-6.3/6.2 原生高智不降智，双站热备",
+    "Seedance 特价": "Seedance 2.0/2.5 低价视频线路（按秒 / 按次）",
+    "Wan 特价": "Wan 3.0 / HappyWan 按秒视频线路（480p–1080p，参考视频不额外收费）"
+  },
+  "supported_endpoint": {
+    "anthropic": {
+      "path": "/v1/messages",
+      "method": "POST"
+    },
+    "gemini": {
+      "path": "/v1beta/models/{model}:generateContent",
+      "method": "POST"
+    },
+    "image-generation": {
+      "path": "/v1/images/generations",
+      "method": "POST"
+    },
+    "openai": {
+      "path": "/v1/chat/completions",
+      "method": "POST"
+    }
+  },
   "models": [
-    "MiniMax-M2.5",
-    "MiniMax-M2.7",
-    "MiniMax-M3",
     "claude-fable-5",
-    "claude-haiku-4-5",
-    "claude-haiku-4-5-20251001",
+    "claude-fable-5-1",
+    "claude-fable-5-2",
+    "claude-haiku-5-5",
     "claude-opus-4-6",
     "claude-opus-4-7",
     "claude-opus-4-8",
+    "claude-opus-5",
+    "claude-opus-5-5",
+    "claude-opus-5-6",
     "claude-sonnet-4-6",
     "claude-sonnet-5",
-    "deepseek-v4-flash",
+    "claude-sonnet-5-5",
+    "claude-sonnet-5-6",
     "deepseek-v4-pro",
-    "glm-5.1",
-    "glm-5.2",
-    "gpt-5.4",
-    "gpt-5.4-mini",
-    "gpt-5.5",
-    "gpt-5.6-luna",
+    "deepseek-v4.1-flash",
+    "deepseek-v4.1-flash-1017",
+    "deepseek-v4.1-flash-1214",
+    "gemini-3.1-flash-lite-image-ext",
+    "gemini-3.8-flash",
+    "gemini-4-carbon",
+    "gemini-4-hydrogen",
+    "gemini-4-neon",
+    "gemini-nano-banana-2.1-ext",
+    "gemini-nano-banana-3",
+    "gemini-nano-banana-3-ext",
+    "glm-5.3",
+    "glm-5.3-flash",
     "gpt-5.6-sol",
     "gpt-5.6-terra",
+    "gpt-6-astra",
+    "gpt-6-sol",
+    "gpt-6.1-sol",
+    "gpt-6.2-astra",
+    "gpt-6.2-sol",
+    "gpt-6.3-astra",
     "gpt-image-2",
-    "kimi-k2.5",
-    "kimi-k2.6",
-    "kimi-k2.7-code",
-    "qwen3.6-flash",
-    "qwen3.6-plus",
-    "qwen3.7-max",
-    "video-fast-720p",
-    "video-pro-720p"
+    "gpt-image-2.5-ext-flare",
+    "gpt-image-2.5-ext-sunburst",
+    "gpt-image-2.5-flare",
+    "gpt-image-2.5-sunburst",
+    "gpt-image-2.6-ext-flare",
+    "gpt-image-2.6-ext-sunburst",
+    "gpt-image-2.6-flare",
+    "gpt-image-2.6-sunburst",
+    "happywan-1080p",
+    "happywan-480p",
+    "happywan-720p",
+    "kimi-k3",
+    "kimi-k3.1-pro",
+    "minimax-m4",
+    "nano-banana-pro",
+    "qwen4-max",
+    "seedance-2.0-720p-9x16",
+    "seedance-2.0-fast-720p",
+    "seedance-2.0-fast-720p-sec",
+    "seedance-2.5-480p-sec",
+    "seedance-2.5-720p-call",
+    "seedance-2.5-720p-sec",
+    "seedance-2.5-flash-720p-sec",
+    "wan-3.0-1080p",
+    "wan-3.0-480p",
+    "wan-3.0-720p"
+  ],
+  "model_details": [
+    {
+      "model_name": "claude-fable-5",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 5,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-fable-5-1",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 5,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-fable-5-2",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 4,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-haiku-5-5",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0.05,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "len <= 100000 ? tier(\"standard\", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125 + cc1h * 0.2) : tier(\"long_context\", p * 0.5 + c * 2.5 + cr * 0.05 + cc * 0.625 + cc1h * 1)",
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-opus-4-6",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 2.5,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-opus-4-7",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 2.5,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-opus-4-8",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 2.5,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-opus-5",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 2.5,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-opus-5-5",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 2,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-opus-5-6",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 2,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-sonnet-4-6",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 1.5,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-sonnet-5",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 1,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-sonnet-5-5",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 1,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "claude-sonnet-5-6",
+      "enable_groups": [
+        "Claude Code  MAX"
+      ],
+      "supported_endpoint_types": [
+        "anthropic",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 1,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "deepseek-v4-pro",
+      "enable_groups": [
+        "国模 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 2.25,
+      "completion_ratio": 3,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "weekday(\"Asia/Shanghai\") >= 1 && weekday(\"Asia/Shanghai\") <= 5 && ((hour(\"Asia/Shanghai\") >= 9 && hour(\"Asia/Shanghai\") < 12) || (hour(\"Asia/Shanghai\") >= 14 && hour(\"Asia/Shanghai\") < 18)) ? tier(\"peak\", p * 9 + cr * 0.3 + c * 27) : tier(\"off_peak\", p * 4.5 + cr * 0.15 + c * 13.5)",
+      "tags": "Reasoning,Tools,Open Weights"
+    },
+    {
+      "model_name": "deepseek-v4.1-flash",
+      "enable_groups": [
+        "国模 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0.5,
+      "completion_ratio": 4,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "weekday(\"Asia/Shanghai\") >= 1 && weekday(\"Asia/Shanghai\") <= 5 && ((hour(\"Asia/Shanghai\") >= 9 && hour(\"Asia/Shanghai\") < 12) || (hour(\"Asia/Shanghai\") >= 14 && hour(\"Asia/Shanghai\") < 18)) ? tier(\"peak\", p * 2 + cr * 0.04 + c * 8) : tier(\"off_peak\", p * 1 + cr * 0.02 + c * 4)",
+      "tags": "Reasoning,Tools,Vision,Open Weights"
+    },
+    {
+      "model_name": "deepseek-v4.1-flash-1017",
+      "enable_groups": [
+        "国模 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0.5,
+      "completion_ratio": 4,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "weekday(\"Asia/Shanghai\") >= 1 && weekday(\"Asia/Shanghai\") <= 5 && ((hour(\"Asia/Shanghai\") >= 9 && hour(\"Asia/Shanghai\") < 12) || (hour(\"Asia/Shanghai\") >= 14 && hour(\"Asia/Shanghai\") < 18)) ? tier(\"peak\", p * 2 + cr * 0.04 + c * 8) : tier(\"off_peak\", p * 1 + cr * 0.02 + c * 4)",
+      "tags": "Reasoning,Tools,Files,Vision,Open Weights"
+    },
+    {
+      "model_name": "deepseek-v4.1-flash-1214",
+      "enable_groups": [
+        "国模 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0.5,
+      "completion_ratio": 4,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "weekday(\"Asia/Shanghai\") >= 1 && weekday(\"Asia/Shanghai\") <= 5 && ((hour(\"Asia/Shanghai\") >= 9 && hour(\"Asia/Shanghai\") < 12) || (hour(\"Asia/Shanghai\") >= 14 && hour(\"Asia/Shanghai\") < 18)) ? tier(\"peak\", p * 2 + cr * 0.04 + c * 8) : tier(\"off_peak\", p * 1 + cr * 0.02 + c * 4)",
+      "tags": "Reasoning,Tools,Files,Vision,Open Weights"
+    },
+    {
+      "model_name": "gemini-3.1-flash-lite-image-ext",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.1,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.1
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "gemini-3.8-flash",
+      "enable_groups": [
+        "Gemini"
+      ],
+      "supported_endpoint_types": [
+        "gemini",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0.375,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "gemini-4-carbon",
+      "enable_groups": [
+        "Gemini"
+      ],
+      "supported_endpoint_types": [
+        "gemini",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 2,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "gemini-4-hydrogen",
+      "enable_groups": [
+        "Gemini"
+      ],
+      "supported_endpoint_types": [
+        "gemini",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0.75,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "gemini-4-neon",
+      "enable_groups": [
+        "Gemini"
+      ],
+      "supported_endpoint_types": [
+        "gemini",
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 1.5,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "gemini-nano-banana-2.1-ext",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.15,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.15
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.2
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.25
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "gemini-nano-banana-3",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.38,
+      "reference_image_price": 0.02,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.38
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.55
+        },
+        {
+          "resolution": "4k",
+          "model_price": 1.15
+        },
+        {
+          "resolution": "8k",
+          "model_price": 3.3
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "gemini-nano-banana-3-ext",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.15,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.15
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.2
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.25
+        },
+        {
+          "resolution": "8k",
+          "model_price": 0.3
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "glm-5.3",
+      "enable_groups": [
+        "国模 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 4,
+      "completion_ratio": 3.5,
+      "model_price": 0,
+      "tags": "Reasoning,Tools,Open Weights"
+    },
+    {
+      "model_name": "glm-5.3-flash",
+      "enable_groups": [
+        "国模 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0.4,
+      "completion_ratio": 3.5,
+      "model_price": 0,
+      "tags": "Reasoning,Tools,Files,Vision,Open Weights"
+    },
+    {
+      "model_name": "gpt-5.6-sol",
+      "enable_groups": [
+        "Open ai 特价",
+        "Open ai 特价 pro 不降智"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 2,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "len < 272000 ? tier(\"standard\", p * 4 + c * 20 + cr * 0.4 + cc * 5) : tier(\"long_context\", p * 8 + c * 30 + cr * 0.8 + cc * 10)",
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "gpt-5.6-terra",
+      "enable_groups": [
+        "Open ai 特价 pro 不降智"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 1,
+      "completion_ratio": 6,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "len < 272000 ? tier(\"standard\", p * 2 + c * 12 + cr * 0.2 + cc * 2.5) : tier(\"long_context\", p * 4 + c * 18 + cr * 0.4 + cc * 5)",
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "gpt-6-astra",
+      "enable_groups": [
+        "Open ai 特价",
+        "Open ai 特价 pro 不降智"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 5,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "len < 272000 ? tier(\"standard\", p * 10 + c * 50 + cr * 1 + cc * 12.5) : tier(\"long_context\", p * 20 + c * 75 + cr * 2 + cc * 25)",
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "gpt-6-sol",
+      "enable_groups": [
+        "Open ai 特价 pro 不降智"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 1,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "len < 272000 ? tier(\"standard\", p * 2 + c * 10 + cr * 0.2 + cc * 2.5) : tier(\"long_context\", p * 4 + c * 15 + cr * 0.4 + cc * 5)",
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "gpt-6.1-sol",
+      "enable_groups": [
+        "Open ai 特价",
+        "Open ai 特价 pro 不降智"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 1,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "len < 272000 ? tier(\"standard\", p * 2 + c * 10 + cr * 0.1 + cc * 2.5) : tier(\"long_context\", p * 4 + c * 15 + cr * 0.2 + cc * 5)",
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "gpt-6.2-astra",
+      "enable_groups": [
+        "Open ai  UltraFast",
+        "Open ai 特价",
+        "Open ai 特价 pro 不降智"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 4,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "len < 272000 ? tier(\"standard\", p * 8 + c * 40 + cr * 0.4 + cc * 10) : tier(\"long_context\", p * 16 + c * 60 + cr * 0.8 + cc * 20)",
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "gpt-6.2-sol",
+      "enable_groups": [
+        "Open ai  UltraFast",
+        "Open ai 特价",
+        "Open ai 特价 pro 不降智"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 1,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "len < 272000 ? tier(\"standard\", p * 2 + c * 10 + cr * 0.1 + cc * 2.5) : tier(\"long_context\", p * 4 + c * 15 + cr * 0.2 + cc * 5)",
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "gpt-6.3-astra",
+      "enable_groups": [
+        "Open ai  UltraFast",
+        "Open ai 特价",
+        "Open ai 特价 pro 不降智"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 4,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "create_cache_ratio": 1.25,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "len < 272000 ? tier(\"standard\", p * 8 + c * 40 + cr * 0.4 + cc * 10) : tier(\"long_context\", p * 16 + c * 60 + cr * 0.8 + cc * 20)",
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "gpt-image-2",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.08,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.08
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.15
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.3
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "gpt-image-2.5-ext-flare",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.1,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "low"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "medium"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "high"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "max"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "auto"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.36,
+          "quality": "low"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.36,
+          "quality": "medium"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.36,
+          "quality": "high"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.36,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.36,
+          "quality": "max"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.36,
+          "quality": "auto"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.48,
+          "quality": "low"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.48,
+          "quality": "medium"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.48,
+          "quality": "high"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.48,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.48,
+          "quality": "max"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.48,
+          "quality": "auto"
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "gpt-image-2.5-ext-sunburst",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.1,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "low"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "medium"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "high"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "max"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "auto"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.36,
+          "quality": "low"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.36,
+          "quality": "medium"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.36,
+          "quality": "high"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.36,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.36,
+          "quality": "max"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.36,
+          "quality": "auto"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.48,
+          "quality": "low"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.48,
+          "quality": "medium"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.48,
+          "quality": "high"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.48,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.48,
+          "quality": "max"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.48,
+          "quality": "auto"
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "gpt-image-2.5-flare",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.13,
+      "reference_image_price": 0.06,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.06,
+          "quality": "low"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.13,
+          "quality": "medium"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.53,
+          "quality": "high"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.94,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 2.12,
+          "quality": "max"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.53,
+          "quality": "auto"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.12,
+          "quality": "low"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.27,
+          "quality": "medium"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 1.08,
+          "quality": "high"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 1.92,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 4.32,
+          "quality": "max"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 1.08,
+          "quality": "auto"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.2,
+          "quality": "low"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.45,
+          "quality": "medium"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 1.79,
+          "quality": "high"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 3.19,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 7.17,
+          "quality": "max"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 1.79,
+          "quality": "auto"
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "gpt-image-2.5-sunburst",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.13,
+      "reference_image_price": 0.06,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.06,
+          "quality": "low"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.13,
+          "quality": "medium"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.53,
+          "quality": "high"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.94,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 2.12,
+          "quality": "max"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.53,
+          "quality": "auto"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.12,
+          "quality": "low"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.27,
+          "quality": "medium"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 1.08,
+          "quality": "high"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 1.92,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 4.32,
+          "quality": "max"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 1.08,
+          "quality": "auto"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.2,
+          "quality": "low"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.45,
+          "quality": "medium"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 1.79,
+          "quality": "high"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 3.19,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 7.17,
+          "quality": "max"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 1.79,
+          "quality": "auto"
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "gpt-image-2.6-ext-flare",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.1,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "low"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "medium"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "high"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "max"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "auto"
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "gpt-image-2.6-ext-sunburst",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.1,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "low"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "medium"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "high"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "max"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.1,
+          "quality": "auto"
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "gpt-image-2.6-flare",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.44,
+      "reference_image_price": 0.06,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.25,
+          "quality": "low"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.44,
+          "quality": "medium"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.53,
+          "quality": "high"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.94,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 2.12,
+          "quality": "max"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.53,
+          "quality": "auto"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.51,
+          "quality": "low"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.89,
+          "quality": "medium"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 1.08,
+          "quality": "high"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 1.92,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 4.32,
+          "quality": "max"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 1.08,
+          "quality": "auto"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.84,
+          "quality": "low"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 1.48,
+          "quality": "medium"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 1.79,
+          "quality": "high"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 3.19,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 7.17,
+          "quality": "max"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 1.79,
+          "quality": "auto"
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "gpt-image-2.6-sunburst",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.44,
+      "reference_image_price": 0.06,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.25,
+          "quality": "low"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.44,
+          "quality": "medium"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.53,
+          "quality": "high"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.94,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 2.12,
+          "quality": "max"
+        },
+        {
+          "resolution": "1k",
+          "model_price": 0.53,
+          "quality": "auto"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.51,
+          "quality": "low"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.89,
+          "quality": "medium"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 1.08,
+          "quality": "high"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 1.92,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 4.32,
+          "quality": "max"
+        },
+        {
+          "resolution": "2k",
+          "model_price": 1.08,
+          "quality": "auto"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.84,
+          "quality": "low"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 1.48,
+          "quality": "medium"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 1.79,
+          "quality": "high"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 3.19,
+          "quality": "xhigh"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 7.17,
+          "quality": "max"
+        },
+        {
+          "resolution": "4k",
+          "model_price": 1.79,
+          "quality": "auto"
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "happywan-1080p",
+      "enable_groups": [
+        "Wan 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0,
+      "completion_ratio": 1,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"1080p\", u(\"seconds\") * 0.65)",
+      "tags": "1080p,Video",
+      "description": "HappyWan 1080p 按秒特价（50图/10视频/10音频，4-45秒，参考视频不额外收费）"
+    },
+    {
+      "model_name": "happywan-480p",
+      "enable_groups": [
+        "Wan 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0,
+      "completion_ratio": 1,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"480p\", u(\"seconds\") * 0.36)",
+      "tags": "480p,Video",
+      "description": "HappyWan 480p 按秒特价（50图/10视频/10音频，4-45秒，参考视频不额外收费）"
+    },
+    {
+      "model_name": "happywan-720p",
+      "enable_groups": [
+        "Wan 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0,
+      "completion_ratio": 1,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"720p\", u(\"seconds\") * 0.36)",
+      "tags": "720p,Video",
+      "description": "HappyWan 720p 按秒特价（50图/10视频/10音频，4-45秒，参考视频不额外收费）"
+    },
+    {
+      "model_name": "kimi-k3",
+      "enable_groups": [
+        "国模 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 10,
+      "completion_ratio": 5,
+      "model_price": 0,
+      "tags": "Reasoning,Tools,Files,Vision,Open Weights"
+    },
+    {
+      "model_name": "kimi-k3.1-pro",
+      "enable_groups": [
+        "国模 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 6.5,
+      "completion_ratio": 5.230769230769231,
+      "model_price": 0,
+      "tags": "Reasoning,Tools,Files,Vision,Open Weights"
+    },
+    {
+      "model_name": "minimax-m4",
+      "enable_groups": [
+        "国模 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 2.5,
+      "completion_ratio": 4,
+      "model_price": 0,
+      "tags": "Reasoning,Tools,Files,Vision,Open Weights"
+    },
+    {
+      "model_name": "nano-banana-pro",
+      "enable_groups": [
+        "生图"
+      ],
+      "supported_endpoint_types": [
+        "image-generation",
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 0.3,
+      "resolution_options": [
+        {
+          "resolution": "1k",
+          "model_price": 0.3
+        },
+        {
+          "resolution": "2k",
+          "model_price": 0.4
+        },
+        {
+          "resolution": "4k",
+          "model_price": 0.5
+        }
+      ],
+      "tags": "Files,Vision"
+    },
+    {
+      "model_name": "qwen4-max",
+      "enable_groups": [
+        "国模 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 6,
+      "completion_ratio": 3,
+      "model_price": 0,
+      "tags": "Reasoning,Tools,Files,Vision"
+    },
+    {
+      "model_name": "seedance-2.0-720p-9x16",
+      "enable_groups": [
+        "Seedance 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 6,
+      "tags": "720p,Video",
+      "description": "Seedance 2.0 720p 竖屏特价按次（仅 9:16，9图/0视频/3音频）"
+    },
+    {
+      "model_name": "seedance-2.0-fast-720p",
+      "enable_groups": [
+        "Seedance 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 3.9,
+      "tags": "720p,Video",
+      "description": "Seedance 2.0 Fast 720p 按次特价"
+    },
+    {
+      "model_name": "seedance-2.0-fast-720p-sec",
+      "enable_groups": [
+        "Seedance 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0,
+      "completion_ratio": 1,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"720p\", u(\"seconds\") * 0.25)",
+      "tags": "720p,Video",
+      "description": "Seedance 2.0 Fast 720p 按秒特价（9图/3视频/3音频，4-15秒）"
+    },
+    {
+      "model_name": "seedance-2.5-480p-sec",
+      "enable_groups": [
+        "Seedance 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0,
+      "completion_ratio": 1,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"480p\", u(\"seconds\") * 0.40)",
+      "tags": "480p,Video",
+      "description": "Seedance 2.5 480p 按秒特价（30图/10视频/10音频，4-30秒）"
+    },
+    {
+      "model_name": "seedance-2.5-720p-call",
+      "enable_groups": [
+        "Seedance 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 1,
+      "model_ratio": 0,
+      "completion_ratio": 0,
+      "model_price": 8.5,
+      "tags": "720p,Video",
+      "description": "Seedance 2.5 720p 按次特价（30图/0视频/10音频，卡真人脸）"
+    },
+    {
+      "model_name": "seedance-2.5-720p-sec",
+      "enable_groups": [
+        "Seedance 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0,
+      "completion_ratio": 1,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"720p\", u(\"seconds\") * 0.65)",
+      "tags": "720p,Video",
+      "description": "Seedance 2.5 720p 按秒特价（30图/10视频/10音频，4-30秒）"
+    },
+    {
+      "model_name": "seedance-2.5-flash-720p-sec",
+      "enable_groups": [
+        "Seedance 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0,
+      "completion_ratio": 1,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"720p\", u(\"seconds\") * 0.35)",
+      "tags": "720p,Video",
+      "description": "Seedance 2.5 Flash 720p 按秒特价（10图/5视频/5音频，4-30秒）"
+    },
+    {
+      "model_name": "wan-3.0-1080p",
+      "enable_groups": [
+        "Wan 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0,
+      "completion_ratio": 1,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"1080p\", u(\"seconds\") * 0.72)",
+      "tags": "1080p,Video",
+      "description": "Wan 3.0 1080p 按秒特价（10图/5视频/5音频，2-30秒，参考视频不额外收费）"
+    },
+    {
+      "model_name": "wan-3.0-480p",
+      "enable_groups": [
+        "Wan 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0,
+      "completion_ratio": 1,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"480p\", u(\"seconds\") * 0.23)",
+      "tags": "480p,Video",
+      "description": "Wan 3.0 480p 按秒特价（10图/5视频/5音频，2-30秒，参考视频不额外收费）"
+    },
+    {
+      "model_name": "wan-3.0-720p",
+      "enable_groups": [
+        "Wan 特价"
+      ],
+      "supported_endpoint_types": [
+        "openai"
+      ],
+      "quota_type": 0,
+      "model_ratio": 0,
+      "completion_ratio": 1,
+      "model_price": 0,
+      "billing_mode": "tiered_expr",
+      "billing_expr": "tier(\"720p\", u(\"seconds\") * 0.36)",
+      "tags": "720p,Video",
+      "description": "Wan 3.0 720p 按秒特价（10图/5视频/5音频，2-30秒，参考视频不额外收费）"
+    }
   ]
 }

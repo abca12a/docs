@@ -1,6 +1,18 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="64" height="64" rx="18" fill="#0F172A"/>
-  <path d="M20 39.5C20 31.492 26.492 25 34.5 25H45V35.5C45 43.508 38.508 50 30.5 50H20V39.5Z" fill="#10B981"/>
-  <path d="M19 24.5C19 17.596 24.596 12 31.5 12H43V23.5C43 30.404 37.404 36 30.5 36H19V24.5Z" fill="#34D399"/>
-  <circle cx="24" cy="40" r="5" fill="#ECFEFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="75 75.5 362 362" fill="none">
+  <title>DimiLinks</title>
+  <style>
+    .mark { fill: #0A0A0A; }
+    @media (prefers-color-scheme: dark) {
+      .mark { fill: #FAFAFA; }
+    }
+  </style>
+  <g class="mark">
+    <path d="M223 87H289V195L256 228L223 195Z"/>
+    <path d="M93 179L137 135L237 237H149Z"/>
+    <path d="M275 237L375 135L419 179L363 237Z"/>
+    <path d="M83 250H237L189 298H83Z"/>
+    <path d="M275 250H429V298H323Z"/>
+    <path d="M246 267V352L170 426L126 383Z"/>
+    <path d="M266 267L386 383L342 426L266 352Z"/>
+  </g>
 </svg>

@@ -2,13 +2,13 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DimiLinks API",
-    "description": "DimiLinks unified API for chat (OpenAI-compatible and Anthropic native), image generation/editing, and video generation.",
-    "version": "1.1.0"
+    "description": "DimiLinks unified public API for text chat (OpenAI-compatible, Anthropic native, Gemini native), image generation/editing, and video generation.",
+    "version": "2.0.0"
   },
   "servers": [
     {
-      "url": "https://api-direct.dimilinks.com/v1",
-      "description": "OpenAI 兼容入口：chat completions / images / videos / models / tasks"
+      "url": "https://api-direct.dimilinks.com",
+      "description": "DimiLinks 统一 API 网关"
     }
   ],
   "security": [
@@ -18,16 +18,20 @@
   ],
   "tags": [
     { "name": "Models" },
+    { "name": "Pricing" },
     { "name": "Chat" },
+    { "name": "Messages" },
+    { "name": "Gemini" },
     { "name": "Images" },
     { "name": "Videos" },
     { "name": "Tasks" }
   ],
   "paths": {
-    "/models": {
+    "/v1/models": {
       "get": {
         "tags": ["Models"],
         "summary": "List models",
+        "description": "Return all models enabled for the current API key.",
         "operationId": "listModels",
         "responses": {
           "200": {
@@ -42,11 +46,30 @@
         }
       }
     },
-    "/chat/completions": {
+    "/api/pricing": {
+      "get": {
+        "tags": ["Pricing"],
+        "summary": "Get model groups and pricing",
+        "description": "Public no-auth endpoint returning active model groups, multipliers, endpoints, and pricing rules.",
+        "operationId": "getPricing",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Active pricing catalog",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PricingResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chat/completions": {
       "post": {
         "tags": ["Chat"],
         "summary": "Create chat completion",
-        "description": "OpenAI-compatible chat completions endpoint. Supports Claude, GPT, and other available text models.",
+        "description": "OpenAI-compatible chat completions endpoint supporting GPT, Claude, Gemini, DeepSeek, GLM, Kimi, Qwen, and MiniMax models.",
         "operationId": "createChatCompletion",
         "requestBody": {
           "required": true,
@@ -58,7 +81,7 @@
         },
         "responses": {
           "200": {
-            "description": "Chat completion result. When `stream` is true the response is text/event-stream.",
+            "description": "Chat completion result. When `stream` is true the response is `text/event-stream`.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ChatCompletionResponse" }
@@ -75,24 +98,22 @@
         }
       }
     },
-    "/messages": {
+    "/v1/messages": {
       "post": {
-        "tags": ["Chat"],
+        "tags": ["Messages"],
         "summary": "Create Anthropic message",
-        "description": "Anthropic native messages endpoint for Claude models. Note: this route lives on a different host than the OpenAI-compatible endpoints.",
+        "description": "Anthropic native messages endpoint for Claude models. Supports both `Authorization: Bearer` and `x-api-key` authentication.",
         "operationId": "createAnthropicMessage",
-        "servers": [
-          {
-            "url": "https://api-direct.dimilinks.com",
-            "description": "Anthropic 原生入口"
-          }
+        "security": [
+          { "bearerAuth": [] },
+          { "anthropicApiKey": [] }
         ],
         "parameters": [
           {
             "name": "anthropic-version",
             "in": "header",
             "required": false,
-            "description": "Anthropic API version, e.g. 2023-06-01.",
+            "description": "Anthropic API version header, e.g. 2023-06-01.",
             "schema": { "type": "string", "example": "2023-06-01" }
           }
         ],
@@ -106,7 +127,7 @@
         },
         "responses": {
           "200": {
-            "description": "Anthropic message response. When `stream` is true the response is text/event-stream with Anthropic native events.",
+            "description": "Anthropic message response. When `stream` is true the response is `text/event-stream` with Anthropic native events.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/AnthropicMessageResponse" }
@@ -123,16 +144,60 @@
         }
       }
     },
-    "/images/generations": {
+    "/v1beta/models/{model}:generateContent": {
+      "post": {
+        "tags": ["Gemini"],
+        "summary": "Generate content (Gemini native)",
+        "description": "Gemini native `/v1beta` generateContent endpoint. Use `:streamGenerateContent?alt=sse` on the same path pattern for streaming. Note: `:countTokens` returns 404.",
+        "operationId": "generateGeminiContent",
+        "security": [
+          { "geminiApiKey": [] },
+          { "bearerAuth": [] }
+        ],
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "description": "Gemini model ID, e.g. `gemini-4-neon` or `gemini-3.8-flash`.",
+            "schema": { "type": "string", "example": "gemini-4-neon" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/GeminiGenerateContentRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Gemini generateContent response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/GeminiGenerateContentResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/v1/images/generations": {
       "post": {
         "tags": ["Images"],
         "summary": "Create image generation",
+        "description": "Generate images with text prompts and optional reference images across all active image models (1k / 2k / 4k / 8k). Recommend passing `?async=true`.",
         "operationId": "createImageGeneration",
         "parameters": [
           {
             "name": "async",
             "in": "query",
-            "description": "Set to true to submit an async image task.",
+            "description": "Set to true to submit an async image task and poll via `/v1/tasks/{task_id}`.",
             "schema": { "type": "boolean" }
           },
           {
@@ -152,7 +217,7 @@
         },
         "responses": {
           "200": {
-            "description": "Image generation result or async submission",
+            "description": "Image generation result or async task submission",
             "content": {
               "application/json": {
                 "schema": {
@@ -171,10 +236,11 @@
         }
       }
     },
-    "/images/edits": {
+    "/v1/images/edits": {
       "post": {
         "tags": ["Images"],
         "summary": "Create image edit",
+        "description": "Upload reference images via `multipart/form-data` for image-to-image editing.",
         "operationId": "createImageEdit",
         "requestBody": {
           "required": true,
@@ -194,14 +260,45 @@
             }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" }
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
         }
       }
     },
-    "/videos/generations": {
+    "/v1/tasks/{task_id}": {
+      "get": {
+        "tags": ["Tasks"],
+        "summary": "Retrieve async task",
+        "description": "Poll async image task status and result URLs by public `task_id`.",
+        "operationId": "retrieveTask",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "description": "Public task ID returned on submission (`task_...`).",
+            "schema": { "type": "string", "example": "task_xxx" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Task status and results",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ImageTask" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/v1/videos": {
       "post": {
         "tags": ["Videos"],
         "summary": "Create video generation",
+        "description": "Unified async video generation endpoint for Seedance and Wan / HappyWan models.",
         "operationId": "createVideoGeneration",
         "requestBody": {
           "required": true,
@@ -227,31 +324,27 @@
         }
       }
     },
-    "/tasks/{task_id}": {
+    "/v1/videos/{task_id}": {
       "get": {
-        "tags": ["Tasks"],
-        "summary": "Retrieve task",
-        "description": "Retrieve image or video generation task by id.",
-        "operationId": "retrieveTask",
+        "tags": ["Videos"],
+        "summary": "Retrieve video task",
+        "description": "Poll unified video generation task status and progress.",
+        "operationId": "retrieveVideoTask",
         "parameters": [
           {
             "name": "task_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string" }
+            "description": "Task ID returned by `POST /v1/videos`.",
+            "schema": { "type": "string", "example": "task_xxx" }
           }
         ],
         "responses": {
           "200": {
-            "description": "Image or video task",
+            "description": "Video task status",
             "content": {
               "application/json": {
-                "schema": {
-                  "oneOf": [
-                    { "$ref": "#/components/schemas/ImageTask" },
-                    { "$ref": "#/components/schemas/VideoTask" }
-                  ]
-                }
+                "schema": { "$ref": "#/components/schemas/VideoTask" }
               }
             }
           },
@@ -260,23 +353,23 @@
         }
       }
     },
-    "/videos/{task_id}/content": {
+    "/v1/videos/{task_id}/content": {
       "get": {
         "tags": ["Videos"],
-        "summary": "Retrieve video content",
-        "description": "Authenticated video file download.",
+        "summary": "Download video content",
+        "description": "Authenticated video file download once task status reaches `completed`.",
         "operationId": "retrieveVideoContent",
         "parameters": [
           {
             "name": "task_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string" }
+            "schema": { "type": "string", "example": "task_xxx" }
           }
         ],
         "responses": {
           "200": {
-            "description": "Video binary",
+            "description": "Video binary (MP4)",
             "content": {
               "video/mp4": {
                 "schema": { "type": "string", "format": "binary" }
@@ -294,11 +387,21 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer"
+      },
+      "anthropicApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key"
+      },
+      "geminiApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-goog-api-key"
       }
     },
     "responses": {
       "BadRequest": {
-        "description": "Invalid request",
+        "description": "Invalid request parameters",
         "content": {
           "application/json": {
             "schema": { "$ref": "#/components/schemas/ErrorResponse" }
@@ -314,7 +417,7 @@
         }
       },
       "Forbidden": {
-        "description": "Model is not allowed for this API key",
+        "description": "Model or group is not allowed for this API key",
         "content": {
           "application/json": {
             "schema": { "$ref": "#/components/schemas/ErrorResponse" }
@@ -322,7 +425,7 @@
         }
       },
       "NotFound": {
-        "description": "Task not found",
+        "description": "Task or resource not found",
         "content": {
           "application/json": {
             "schema": { "$ref": "#/components/schemas/ErrorResponse" }
@@ -353,10 +456,43 @@
       "Model": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "example": "claude-sonnet-5" },
+          "id": { "type": "string", "example": "claude-sonnet-5-6" },
           "object": { "type": "string", "example": "model" },
-          "created": { "type": "integer", "example": 1777080000 },
+          "created": { "type": "integer", "example": 1798080000 },
           "owned_by": { "type": "string", "example": "" }
+        }
+      },
+      "PricingResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "pricing_version": { "type": "string" },
+          "auto_groups": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "group_ratio": {
+            "type": "object",
+            "additionalProperties": { "type": "number" }
+          },
+          "usable_group": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "supported_endpoint": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "path": { "type": "string" },
+                "method": { "type": "string" }
+              }
+            }
+          },
+          "data": {
+            "type": "array",
+            "items": { "type": "object", "additionalProperties": true }
+          }
         }
       },
       "ChatMessage": {
@@ -383,7 +519,7 @@
       "ChatCompletionRequest": {
         "type": "object",
         "properties": {
-          "model": { "type": "string", "example": "claude-sonnet-5" },
+          "model": { "type": "string", "example": "gpt-6.3-astra" },
           "messages": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/ChatMessage" }
@@ -414,6 +550,7 @@
             "type": "object",
             "additionalProperties": true
           },
+          "group": { "type": "string" },
           "user": { "type": "string" }
         },
         "required": ["model", "messages"]
@@ -431,8 +568,8 @@
         "properties": {
           "id": { "type": "string", "example": "chatcmpl_xxx" },
           "object": { "type": "string", "example": "chat.completion" },
-          "created": { "type": "integer", "example": 1777080000 },
-          "model": { "type": "string", "example": "claude-sonnet-5" },
+          "created": { "type": "integer", "example": 1798080000 },
+          "model": { "type": "string", "example": "gpt-6.3-astra" },
           "choices": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/ChatCompletionChoice" }
@@ -474,7 +611,7 @@
       "AnthropicMessageRequest": {
         "type": "object",
         "properties": {
-          "model": { "type": "string", "example": "claude-sonnet-5" },
+          "model": { "type": "string", "example": "claude-sonnet-5-6" },
           "max_tokens": { "type": "integer", "example": 1024 },
           "messages": {
             "type": "array",
@@ -510,7 +647,7 @@
           "id": { "type": "string", "example": "msg_xxx" },
           "type": { "type": "string", "example": "message" },
           "role": { "type": "string", "example": "assistant" },
-          "model": { "type": "string", "example": "claude-sonnet-5" },
+          "model": { "type": "string", "example": "claude-sonnet-5-6" },
           "content": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/AnthropicContentBlock" }
@@ -526,23 +663,96 @@
           }
         }
       },
+      "GeminiContent": {
+        "type": "object",
+        "properties": {
+          "role": { "type": "string", "enum": ["user", "model"] },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": { "type": "string" }
+              },
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": ["parts"]
+      },
+      "GeminiGenerateContentRequest": {
+        "type": "object",
+        "properties": {
+          "contents": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GeminiContent" }
+          },
+          "systemInstruction": { "$ref": "#/components/schemas/GeminiContent" },
+          "generationConfig": {
+            "type": "object",
+            "properties": {
+              "temperature": { "type": "number" },
+              "topP": { "type": "number" },
+              "maxOutputTokens": { "type": "integer" }
+            },
+            "additionalProperties": true
+          },
+          "tools": {
+            "type": "array",
+            "items": { "type": "object", "additionalProperties": true }
+          }
+        },
+        "required": ["contents"]
+      },
+      "GeminiGenerateContentResponse": {
+        "type": "object",
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "content": { "$ref": "#/components/schemas/GeminiContent" },
+                "finishReason": { "type": "string", "example": "STOP" }
+              }
+            }
+          },
+          "usageMetadata": {
+            "type": "object",
+            "properties": {
+              "promptTokenCount": { "type": "integer" },
+              "candidatesTokenCount": { "type": "integer" },
+              "totalTokenCount": { "type": "integer" }
+            }
+          }
+        }
+      },
       "ImageGenerationRequest": {
         "type": "object",
         "properties": {
-          "model": { "type": "string", "default": "gpt-image-2" },
+          "model": { "type": "string", "default": "gpt-image-2", "example": "gpt-image-2.5-flare" },
           "prompt": { "type": "string" },
           "n": {
             "type": "integer",
             "default": 1,
             "minimum": 1,
             "maximum": 4,
-            "description": "1k resolution allows n=1 only; 2k and 4k allow up to 4."
+            "description": "Maximum n depends on model and resolution (e.g. ext models and 8k strictly allow n=1; gpt-image-2.5/2.6 allow 1-4 across 1k-4k)."
           },
           "size": {
             "type": "string",
             "examples": ["1:1", "16:9", "3840x2160"]
           },
-          "resolution": { "type": "string", "enum": ["1k", "2k", "4k"] },
+          "resolution": {
+            "type": "string",
+            "enum": ["1k", "2k", "4k", "8k"],
+            "description": "Strictly validated per model; unsupported or unknown resolution returns HTTP 400."
+          },
+          "quality": {
+            "type": "string",
+            "enum": ["low", "medium", "high", "xhigh", "max", "auto"],
+            "description": "Quality tier for gpt-image-2.5 and gpt-image-2.6 series."
+          },
           "output_format": {
             "type": "string",
             "examples": ["png", "jpeg", "webp"]
@@ -556,7 +766,7 @@
           "wait_for_result": { "type": "boolean" },
           "image_urls": { "$ref": "#/components/schemas/ReferenceImages" },
           "mask_url": { "type": "string" },
-          "response_format": { "type": "string", "examples": ["b64_json"] },
+          "response_format": { "type": "string", "examples": ["url", "b64_json"] },
           "user": { "type": "string" }
         },
         "required": ["prompt"]
@@ -566,13 +776,15 @@
         "properties": {
           "model": { "type": "string", "default": "gpt-image-2" },
           "prompt": { "type": "string" },
+          "n": { "type": "integer", "default": 1, "minimum": 1, "maximum": 4 },
           "size": { "type": "string" },
-          "resolution": { "type": "string" },
+          "resolution": { "type": "string", "enum": ["1k", "2k", "4k", "8k"] },
+          "quality": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "auto"] },
           "image": { "type": "string", "format": "binary" },
           "image[]": {
             "type": "array",
             "items": { "type": "string", "format": "binary" },
-            "maxItems": 9
+            "maxItems": 15
           },
           "mask": { "type": "string", "format": "binary" }
         },
@@ -589,7 +801,7 @@
                 { "type": "object", "additionalProperties": true }
               ]
             },
-            "maxItems": 9
+            "maxItems": 15
           },
           { "type": "object", "additionalProperties": true }
         ]
@@ -597,7 +809,7 @@
       "ImageSubmitResponse": {
         "type": "object",
         "properties": {
-          "created": { "type": "integer", "example": 1777080000 },
+          "created": { "type": "integer", "example": 1798080000 },
           "task_id": { "type": "string", "example": "task_xxx" },
           "data": {
             "type": "array",
@@ -610,7 +822,7 @@
       "ImageResponse": {
         "type": "object",
         "properties": {
-          "created": { "type": "integer", "example": 1777080000 },
+          "created": { "type": "integer", "example": 1798080000 },
           "task_id": { "type": "string", "example": "task_xxx" },
           "data": {
             "type": "array",
@@ -623,7 +835,7 @@
         "properties": {
           "url": {
             "type": "string",
-            "example": "https://lmage2.dimilinks.com/p/img/img_xxx/0?exp=1777166400000&sig=..."
+            "example": "https://lmage2.dimilinks.com/p/img/img_xxx/0?exp=1798166400000&sig=..."
           },
           "file_id": { "type": "string", "example": "file_xxx" }
         }
@@ -658,79 +870,64 @@
         },
         "additionalProperties": true
       },
+      "VideoReference": {
+        "type": "object",
+        "properties": {
+          "type": { "type": "string", "enum": ["image", "video", "audio"] },
+          "role": { "type": "string", "enum": ["reference", "first_frame", "last_frame"] },
+          "source": { "type": "string", "format": "uri", "example": "https://cdn.example.com/reference.png" }
+        },
+        "required": ["type", "source"]
+      },
       "VideoGenerationRequest": {
         "type": "object",
         "properties": {
-          "model": { "type": "string", "default": "grok-imagine-video" },
-          "prompt": { "type": "string", "maxLength": 2500 },
-          "seconds": {
+          "model": { "type": "string", "example": "seedance-2.5-720p-sec" },
+          "prompt": { "type": "string" },
+          "seconds": { "type": "integer", "example": 5 },
+          "resolution": { "type": "string", "enum": ["480p", "720p", "1080p"], "example": "720p" },
+          "aspect_ratio": {
             "type": "string",
-            "enum": ["6", "10", "12", "16", "20"]
+            "enum": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
+            "example": "16:9"
           },
-          "size": {
+          "ratio": {
             "type": "string",
-            "enum": ["1280x720", "720x1280", "1024x1024"]
+            "enum": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"]
           },
-          "resolution_name": { "type": "string", "enum": ["480p", "720p"] },
-          "preset": {
-            "type": "string",
-            "enum": ["normal", "fun", "spicy", "custom"]
-          },
-          "input_reference": {
+          "generate_audio": { "type": "boolean", "default": true },
+          "references": {
             "type": "array",
-            "items": { "type": "string", "description": "data:image/...;base64,... Data URL" },
-            "maxItems": 7
+            "items": { "$ref": "#/components/schemas/VideoReference" }
           },
           "group": { "type": "string" }
         },
-        "required": ["model", "prompt", "seconds", "size", "resolution_name", "preset"]
+        "required": ["model", "prompt"]
       },
       "VideoSubmitResponse": {
         "type": "object",
         "properties": {
-          "data": {
-            "type": "object",
-            "properties": {
-              "id": { "type": "string", "example": "video_xxx" },
-              "task_id": { "type": "string", "example": "video_xxx" },
-              "status": {
-                "type": "string",
-                "enum": ["queued", "pending", "submitted"]
-              }
-            }
-          }
+          "id": { "type": "string", "example": "task_xxx" },
+          "task_id": { "type": "string", "example": "task_xxx" },
+          "object": { "type": "string", "example": "video" },
+          "model": { "type": "string", "example": "seedance-2.5-720p-sec" },
+          "status": { "type": "string", "example": "queued" },
+          "progress": { "type": "integer", "example": 0 }
         }
       },
       "VideoTask": {
         "type": "object",
         "properties": {
-          "data": {
-            "type": "object",
-            "properties": {
-              "id": { "type": "string" },
-              "task_id": { "type": "string" },
-              "status": {
-                "type": "string",
-                "enum": [
-                  "queued",
-                  "pending",
-                  "submitted",
-                  "processing",
-                  "in_progress",
-                  "running",
-                  "completed",
-                  "success",
-                  "failed",
-                  "error",
-                  "cancelled"
-                ]
-              },
-              "progress": { "type": "integer", "minimum": 0, "maximum": 100 },
-              "created_at": { "type": "integer" },
-              "completed_at": { "type": "integer" },
-              "error": { "$ref": "#/components/schemas/ErrorObject" }
-            }
-          }
+          "id": { "type": "string", "example": "task_xxx" },
+          "task_id": { "type": "string", "example": "task_xxx" },
+          "object": { "type": "string", "example": "video" },
+          "model": { "type": "string", "example": "wan-3.0-720p" },
+          "status": {
+            "type": "string",
+            "enum": ["queued", "in_progress", "completed", "failed"]
+          },
+          "progress": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "error": { "$ref": "#/components/schemas/ErrorObject" }
         }
       },
       "ErrorResponse": {
