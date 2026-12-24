@@ -1,46 +1,41 @@
 # DimiLinks API Docs
 
-This repository contains the Mintlify documentation site for DimiLinks API.
+Public Mintlify documentation site for [https://docs.dimilinks.com/](https://docs.dimilinks.com/).
 
 ## Structure
 
-- `docs.json`: Mintlify site configuration and navigation.
-- `index.mdx`, `quickstart.mdx`, `api-reference/`: Simplified Chinese source and default routes.
-- `en/`: Complete English documentation under `/en/*`.
-- `jp/`: Complete Japanese documentation under `/jp/*`.
-- `data/supported-models.json`: Verified production model snapshot used by examples.
-- `api-reference/openapi.json`: Shared OpenAPI specification.
+- `docs.json`: Mintlify site configuration, 4-tab navigation, theme colors, and redirects.
+- `index.mdx`, `quickstart.mdx`, `guides/`, `integrations/`, `api-reference/`, `models/`: Simplified Chinese primary documentation.
+- `en/`, `jp/`: Localized English and Japanese documentation.
+- `api-reference/openapi.json`: OpenAPI 3.1 specification powering the interactive playground.
+- `data/supported-models.json`: Verified production model and group snapshot.
+- `scripts/verify-docs.mjs`: Structure, link, OpenAPI, and public-safety verification gate.
+- `scripts/check-live-drift.mjs`: Read-only drift detector against live `/api/pricing` and `/api/status`.
 
-## Local preview
-
-Install the Mintlify CLI when needed:
+## Local Preview
 
 ```bash
 npm i -g mint
-```
-
-Preview the docs from the repository root:
-
-```bash
 mint dev
 ```
 
-## Checks
-
-Run these before publishing when Mintlify CLI is available:
+## Verification
 
 ```bash
+# Full validation across all languages
 node scripts/verify-docs.mjs
-mint broken-links
+
+# Chinese primary-source check only
+node scripts/verify-docs.mjs --cn-only
+
+# Live API drift check (read-only, no API key required)
+node scripts/check-live-drift.mjs
 ```
 
-At minimum, validate JSON files:
+## Git Hooks
+
+Enable the repository pre-push hook once after cloning:
 
 ```bash
-jq . docs.json >/dev/null
-jq . api-reference/openapi.json >/dev/null
+git config core.hooksPath .githooks
 ```
-
-## Publishing
-
-Mintlify deploys from the connected GitHub repository. Push changes to the default branch, then configure the custom domain in the Mintlify dashboard.

@@ -1,23 +1,29 @@
-# Documentation project instructions
+# DimiLinks API Docs — Contributor & Agent Guide
 
-## About this project
+## Scope & Structure
 
-- This is the DimiLinks API documentation site built on Mintlify.
-- Pages are MDX files with YAML frontmatter.
-- Configuration lives in `docs.json`.
-- Run `mint dev` to preview locally when Mintlify CLI is available.
-- Run `mint broken-links` before publishing when Mintlify CLI is available.
+- Public Mintlify documentation site for `https://docs.dimilinks.com/` (`docs.json`, `api-reference/openapi.json`, `data/supported-models.json`).
+- **Chinese primary source**: root `index.mdx`, `quickstart.mdx`, `guides/`, `integrations/`, `api-reference/`, `models/`.
+- **Localization discipline**: edit Chinese primary source first, then synchronize `en/` and `jp/` keeping identical page sets and structural signatures.
+- **URL stability**: whenever a published route moves or retires, add a redirect in `docs.json` (`redirects`) to prevent 404s.
 
-## Style preferences
+## Verification Gates
 
-- Use Simplified Chinese for primary content.
-- Use active voice and concise sentences.
-- Use second person when guiding developers.
-- Use code formatting for API paths, parameters, commands, file names, and environment variables.
-- Keep endpoint pages focused on one developer task: request, response, parameters, and next step.
+Run before committing or opening a PR:
 
-## Content boundaries
+- `node scripts/verify-docs.mjs` — full check (tri-lingual parity, links, redirects, OpenAPI bindings, public terminology guard).
+- `node scripts/verify-docs.mjs --cn-only` — Chinese-primary check while drafting before translations land.
+- `node scripts/check-live-drift.mjs` — read-only drift check against live `https://api-direct.dimilinks.com/api/pricing` and `/api/status`.
+- `mint dev` / `mint broken-links` — optional local Mintlify preview and link check.
 
-- Document public API behavior only.
-- Do not include internal server credentials, admin-only operations, or private infrastructure details.
-- Do not tell users to put API Keys in browsers or public client bundles.
+## Model & Pricing Discipline
+
+- Treat `GET https://api-direct.dimilinks.com/api/pricing` as runtime truth; refresh `data/supported-models.json` when models or groups change.
+- Concentrate full model catalogs and pricing tables in `models/overview.mdx` and `api-reference/groups-and-pricing.mdx`; keep other guides pinned to a few evergreen flagship models.
+- Never hardcode stale models or tell users to cache `/api/pricing` forever solely by `pricing_version`.
+
+## Public Safety & Terminology Red Lines
+
+- **Public repository**: never commit API keys, tokens, credentials, test accounts, internal hostnames/IPs, or internal workflow drafts.
+- **External terminology**: describe behavior strictly from the public DimiLinks API perspective; never mention internal routing, sourcing, or internal model alias conventions.
+- **No browser keys**: always instruct developers to keep API keys server-side or in trusted local clients.

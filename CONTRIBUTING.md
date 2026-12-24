@@ -1,34 +1,46 @@
-> **Customize this file**: Tailor this template to your project by noting specific contribution types you're looking for, adding a Code of Conduct, or adjusting the writing guidelines to match your style.
+# 参与 DimiLinks 文档贡献
 
-# Contribute to the documentation
+感谢你协助完善 DimiLinks 开发者文档。本站基于 Mintlify 构建，以简体中文为主源，并同步维护英文（`en/`）与日文（`jp/`）版本。
 
-Thank you for your interest in contributing to our documentation! This guide will help you get started.
+## 本地预览
 
-## How to contribute
+1. 克隆仓库并切出新分支：
 
-### Option 1: Edit directly on GitHub
+```bash
+git clone https://github.com/abca12a/docs.git
+cd docs
+git checkout -b docs/your-topic
+```
 
-1. Navigate to the page you want to edit
-2. Click the "Edit this file" button (the pencil icon)
-3. Make your changes and submit a pull request
+2. 安装并启动 Mintlify CLI 预览（可选）：
 
-### Option 2: Local development
+```bash
+npm i -g mint
+mint dev
+```
 
-1. Fork and clone this repository
-2. Install the Mintlify CLI: `npm i -g mint`
-3. Create a branch for your changes
-4. Make changes
-5. Navigate to the docs directory and run `mint dev`
-6. Preview your changes at `http://localhost:3000`
-7. Commit your changes and submit a pull request
+默认预览地址为 `http://localhost:3000`。
 
-For more details on local development, see our [development guide](development.mdx).
+## 变更前必须运行的检查
 
-## Writing guidelines
+提交 Pull Request 前，请在仓库根目录执行以下校验脚本：
 
-- **Use active voice**: "Run the command" not "The command should be run"
-- **Address the reader directly**: Use "you" instead of "the user"
-- **Keep sentences concise**: Aim for one idea per sentence
-- **Lead with the goal**: Start instructions with what the user wants to accomplish
-- **Use consistent terminology**: Don't alternate between synonyms for the same concept
-- **Include examples**: Show, don't just tell
+```bash
+# 校验导航结构、多语言一致性、OpenAPI 绑定、站内链接与公开口径合规
+node scripts/verify-docs.mjs
+
+# 若仅在中文主源草拟阶段自检，可使用：
+node scripts/verify-docs.mjs --cn-only
+
+# 只读比对线上公开 /api/pricing 与 /api/status，确认模型、分组与价格无漂移
+node scripts/check-live-drift.mjs
+```
+
+若本机已安装 Mintlify CLI，建议同时执行 `mint broken-links` 复核链接。
+
+## 编写规范
+
+- **以简体中文为主源**：涉及结构、接口参数或价格变更时，先定稿中文主源，再同步更新 `en/` 与 `jp/` 对应页面并保持标题与组件结构一致。
+- **使用现网真实模型与分组**：模型 ID、分组名称及价格以 `GET https://api-direct.dimilinks.com/api/pricing` 为准；非模型总览页优先使用常青主力型号，避免把大量易变动型号散落到多页。
+- **公开安全边界**：仅记录面向外部开发者的公开接口行为，绝不提交任何真实 API Key、账号凭据或内部基础设施细节。
+- **保持表达简洁**：使用第二人称、主动语态，接口路径、参数名、命令与环境变量统一使用行内代码格式。
