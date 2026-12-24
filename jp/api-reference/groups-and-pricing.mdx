@@ -113,7 +113,7 @@ curl "https://api-direct.dimilinks.com/api/pricing"
 | `billing_mode` / `billing_expr` | 構造化段階課金モード（`tiered_expr` など）と実際の課金計算式です。長文コンテキスト段階（272K / 100K など）、平日ピーク／オフピーク時間帯（DeepSeek V4/V4.1 など）、動画の秒単価（`u("seconds") * 0.65` など）を網羅します。 |
 | `billing_usage_schema` | 課金式が参照する使用量変数の宣言スキーマです（設定時に返却）。 |
 | `resolution_options` | 画像モデルが対応する解像度・画質別の料金表です。各要素には `resolution`、`model_price`、および任意の `quality`（`low`/`medium`/`high`/`xhigh`/`max`/`auto`）が含まれます。 |
-| `reference_image_price` | 画像モデルで参照画像を添付する際の追加単価（RMB / 枚）です。例えば `gpt-image-2.5` / `2.6` は `0.06` 元/枚、`gemini-nano-banana-3` は `0.02` 元/枚です。このフィールドが返されない場合は参照画像の追加課金なしを意味します。 |
+| `reference_image_price` | 画像モデルで参照画像を添付する際の追加単価（RMB / 枚）です。例えば `gpt-image-2.5` / `2.6` は ¥0.06/枚、`gemini-nano-banana-3` は ¥0.02/枚です。このフィールドが返されない場合は参照画像の追加課金なしを意味します。 |
 | `request_parameters` | 動画などのタスク系モデルの動的フォームおよびパラメータ制約（秒数 `seconds`、解像度 `resolution`、アスペクト比 `ratio`、音声生成 `generate_audio`、参照素材上限など）です。 |
 | `alias_of` | モデルがエイリアスとして設定されている場合に返される宣言情報です。 |
 

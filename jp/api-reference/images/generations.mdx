@@ -95,7 +95,7 @@ Authorization: Bearer <DIMILINKS_API_KEY>
 | `model` | string | `gpt-image-2` | モデル ID。稼働中の全 14 モデルは下表および[モデルと料金一覧](/jp/models/overview)をご覧ください。 |
 | `prompt` | string | 必須 | 画像生成または編集のプロンプト。 |
 | `resolution` | string | モデル既定 | 解像度プラン：`1k` / `2k` / `4k` / `8k`。**事前の厳格バリデーション対象**のため、未対応または未知の値を指定すると即座に `400` を返します。互換エイリアス：`image_size` / `scale` / `upscale`。 |
-| `size` | string | `1:1` | アスペクト比（`1:1`、`3:2`、`2:3`、`4:3`、`3:4`、`16:9`、`9:16`、`21:9`、`9:21`）での指定を推奨しますが、具体的なピクセル値 `WxH` も指定できます。 |
+| `size` | string | `1024x1024`（`1:1`） | アスペクト比（`1:1`、`3:2`、`2:3`、`4:3`、`3:4`、`16:9`、`9:16`、`21:9`、`9:21`）での指定を推奨しますが、具体的なピクセル値 `WxH` も指定できます。 |
 | `quality` | string | `auto` | `gpt-image-2.5` および `gpt-image-2.6` シリーズは 6 段階の画質に対応：`low` / `medium` / `high` / `xhigh` / `max` / `auto`（`auto` は `high` と同額）。 |
 | `n` | integer | `1` | 1 回の生成枚数。モデルおよび解像度ごとの上限が厳格に適用されます（下表参照）。 |
 | `image_urls` | string \| array \| object | 空 | JSON 形式の参照画像リスト（HTTPS URL、Data URL、または純粋な Base64 に対応、1 枚あたり 20 MB 以下）。互換エイリアス：`reference_images`、`images`、`image`、`input_images`。 |
@@ -105,14 +105,15 @@ Authorization: Bearer <DIMILINKS_API_KEY>
 | `background` | string | 空 | 背景設定：`auto` / `transparent` / `opaque`。 |
 | `moderation` | string | 空 | コンテンツモデレーションレベル：`auto` / `low`。 |
 | `wait_for_result` | boolean | `true` | `false` を指定すると非同期送信モードになります。 |
-| `response_format` | string | `url` | `b64_json` を指定すると Base64 で直接返却されます（大解像度や高並行環境での常時利用は非推奨）。 |
+| `response_format` | string | `url` | 現在は署名付き `url` のみを返却し、`b64_json` のインライン返却には非対応です。Base64 が必要な場合はサーバー側で署名付き URL をダウンロードして変換してください。 |
 
 ## 事前の厳格バリデーションルール（HTTP 400）
 
 <Warning>
-  画像生成ゲートウェイはパラメータに対して**事前の厳格な検証**を実施しており、課金と出力の 100% 一致を保証するため、解像度のサイレントなダウングレードや超過パラメータの黙殺を行いません。
+  画像生成ゲートウェイはパラメータに対して**事前の厳格な検証**を実施しており、課金と出力の 100% 一致を保証します。
   - 未知の解像度（`0.5k`、`3k` など）や対象モデルが未対応の解像度（`gpt-image-2.6-ext-*` や `gemini-3.1-flash-lite-image-ext` に対する `2k`/`4k` など）を指定した場合 → **即座に HTTP 400 を返却**。
-  - 1 枚生成専用モデル（すべての `-ext` モデル、`nano-banana-pro`）や任意モデルの `8k` に対して `n > 1` を指定した場合 → **即座に HTTP 400 を返却**。
+  - 複数枚生成（`n > 1`）は**必ず非同期送信**（`?async=true` または `"wait_for_result": false`）を使用してください。同期リクエストで `n > 1` を渡した場合 → **即座に HTTP 400 を返却**。
+  - 1 枚生成専用モデル（すべての `-ext` モデル、`nano-banana-pro`）や任意モデルの `8k` に対して `n > 1` を指定した場合 → **即座に HTTP 400 を返却**（例外：`gpt-image-2` の `1k` のみ `n > 1` が自動的に `1` へ収束します）。
   - 参照画像枚数がモデル上限を超過した場合（例：`gpt-image-2.6-flare` / `sunburst` に 2 枚以上渡す）または 1 枚あたり 20 MB を超えた場合 → **即座に HTTP 400 を返却**。
 </Warning>
 

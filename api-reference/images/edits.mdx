@@ -64,7 +64,7 @@ curl "https://api-direct.dimilinks.com/v1/images/edits" \
 
 ## 模型级参考图上限、附加费与 `n` 硬限制
 
-`/v1/images/edits` 与 `/v1/images/generations` 共用完全相同的模型能力表与 `400` 严格校验：
+`/v1/images/edits` 与 `/v1/images/generations` 共用完全相同的模型能力表与 `400` 严格校验。**多图编辑（`n > 1`）必须搭配异步提交参数**（如 `?async=true` 或 `wait_for_result=false`），否则同步请求直接返回 HTTP `400`；其中 `gpt-image-2` 在 `1k` 档传 `n > 1` 会自动收敛为 `1`：
 
 | 需求场景 | 推荐模型 | 参考图上限 | 参考图单价 | 最大 `n` | 避坑提醒 |
 | --- | --- | ---: | --- | --- | --- |

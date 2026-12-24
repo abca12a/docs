@@ -737,7 +737,7 @@
             "default": 1,
             "minimum": 1,
             "maximum": 4,
-            "description": "Maximum n depends on model and resolution (e.g. ext models and 8k strictly allow n=1; gpt-image-2.5/2.6 allow 1-4 across 1k-4k)."
+            "description": "Maximum n depends on model and resolution (ext models, nano-banana-pro, and 8k strictly allow n=1; gpt-image-2.5/2.6 allow 1-4 across 1k-4k). Requests with n > 1 must use async submission (?async=true or wait_for_result=false) or receive HTTP 400."
           },
           "size": {
             "type": "string",
@@ -766,7 +766,12 @@
           "wait_for_result": { "type": "boolean" },
           "image_urls": { "$ref": "#/components/schemas/ReferenceImages" },
           "mask_url": { "type": "string" },
-          "response_format": { "type": "string", "examples": ["url", "b64_json"] },
+          "response_format": {
+            "type": "string",
+            "enum": ["url"],
+            "default": "url",
+            "description": "Currently returns signed URLs (`url`) only; inline `b64_json` is not returned. Download the signed URL server-side if Base64 is needed."
+          },
           "user": { "type": "string" }
         },
         "required": ["prompt"]

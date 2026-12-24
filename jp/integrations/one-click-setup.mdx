@@ -10,9 +10,9 @@ DimiLinks コンソール（[API キー](https://dimilinks.com/console/token)）
 
 | クライアント | 適用シーン | コンソール入口の仕様 | 受け渡しプロトコル |
 | --- | --- | --- | --- |
-| **Magpie（最推奨）** | 複数の AI ツールを一元管理（特に **Codex CLI** や複数モデル切替） | すべてのキーに対応。キー詳細欄から連携ガイドを開きワンクリック遷移 | `https://usemagpie.ai/import#...`（キーは URL `#` fragment のみに含まれ、サーバーへ送信されません） |
-| **CC Switch** | Claude Code / Gemini CLI のローカル設定を素早く切り替え | **Claude** および **Gemini** キーに表示（GPT キーは Magpie へ統一案内） | `ccswitch://v1/import?...` |
-| **Cherry Studio** | デスクトップ向け万能チャット・ナレッジベースクライアント | 各種キーのモデルファミリーに応じて対応設定を生成 | `cherrystudio://providers/api-keys?v=1&data=...` |
+| **Magpie（最推奨）** | 複数の AI ツールを一元管理（特に **Codex CLI** や複数モデル切替） | 各キー**行内の右側操作エリア**に **`Magpie`** ワンクリックボタンを直接配置（行を展開せずに実行可能）。行を展開して「未インストールまたはインポート失敗？手動設定」から設定モーダル（上部主ボタン「Magpie でワンクリック接続」）も開けます | `https://usemagpie.ai/import#...`（キーは URL `#` fragment のみに含まれ、サーバーへ送信されません） |
+| **CC Switch** | Claude Code / Gemini CLI のローカル設定を素早く切り替え | **Claude** および **Gemini** キーの展開欄にのみ表示（GPT キーでは非表示・Magpie へ統一案内） | `ccswitch://v1/import?...` |
+| **Cherry Studio** | デスクトップ向け万能チャット・ナレッジベースクライアント | **すべてのキー（GPT / Claude / Gemini を含む）**の展開欄に表示され、モデルファミリー別に自動設定を生成 | `cherrystudio://providers/api-keys?v=1&data=...` |
 
 ## 1. Magpie ワンクリックインポート（最推奨）
 
@@ -20,9 +20,9 @@ DimiLinks コンソール（[API キー](https://dimilinks.com/console/token)）
 
 ### 操作手順
 
-1. [コンソール · API キー](https://dimilinks.com/console/token) を開き、対象のキー行を展開します。
-2. 連携ガイドをクリックし、プロトコル URL とモデル範囲を確認したうえで **Add to Magpie** をクリックしてワンクリックインポートします。
-3. ブラウザで Magpie のインポート画面が開くため、ローカルに保存を完了します。
+1. [コンソール · API キー](https://dimilinks.com/console/token) を開き、対象キー**行内の右側操作エリア**にある **`Magpie`** ボタンを直接クリックします（行の展開は不要です）。
+2. 先にプロトコル URL を確認したり手動設定を行う場合は、キー行を展開して **未インストールまたはインポート失敗？手動設定** から設定モーダルを開きます。モーダル上部の **Magpie でワンクリック接続** からも起動できます。
+3. ブラウザで Magpie の確認画面が開くため、ローカルへの追加または上書きを確定します。
 
 ### インポートリンク構造
 

@@ -159,6 +159,18 @@ async function main() {
         diffs.push(`[video-pricing] billing_expr drifted for ${modelName}: snapshot="${snapModel.billing_expr ?? ''}", live="${liveModel.billing_expr ?? ''}"`)
       }
     }
+
+    if (!isImage && !isVideo) {
+      if (Number(liveModel.model_ratio ?? 0) !== Number(snapModel.model_ratio ?? 0)) {
+        diffs.push(`[text-pricing] model_ratio drifted for ${modelName}: snapshot=${snapModel.model_ratio}, live=${liveModel.model_ratio}`)
+      }
+      if (Number(liveModel.completion_ratio ?? 0) !== Number(snapModel.completion_ratio ?? 0)) {
+        diffs.push(`[text-pricing] completion_ratio drifted for ${modelName}: snapshot=${snapModel.completion_ratio}, live=${liveModel.completion_ratio}`)
+      }
+      if (String(liveModel.billing_expr ?? '') !== String(snapModel.billing_expr ?? '')) {
+        diffs.push(`[text-pricing] billing_expr drifted for ${modelName}: snapshot="${snapModel.billing_expr ?? ''}", live="${liveModel.billing_expr ?? ''}"`)
+      }
+    }
   }
 
   // 5. Check models referenced in MDX pages & OpenAPI against live /api/pricing

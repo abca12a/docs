@@ -10,9 +10,9 @@ The DimiLinks Console ([API Keys](https://dimilinks.com/console/token)) provides
 
 | Client | Best For | Console Entry Point | Transport Protocol |
 | --- | --- | --- | --- |
-| **Magpie (Recommended)** | Managing multiple AI tools in one place, especially **Codex CLI** and multi-model switching | Available for all keys—expand any key row to open the setup guide and jump directly | `https://usemagpie.ai/import#...` (API key stays in the URL `#` fragment and is never sent to a server) |
-| **CC Switch** | Quickly toggling local profiles for Claude Code and Gemini CLI | Shown for **Claude** and **Gemini** keys (GPT keys are routed through Magpie) | `ccswitch://v1/import?...` |
-| **Cherry Studio** | All-in-one desktop chat and knowledge-base client | Generates family-specific configs across key types | `cherrystudio://providers/api-keys?v=1&data=...` |
+| **Magpie (Recommended)** | Managing multiple AI tools in one place, especially **Codex CLI** and multi-model switching | Every key row provides a **`Magpie`** one-click button directly in the inline right-hand action bar (no row expansion needed); expanding the row lets you open **Not installed or import failed? Set up manually** (modal primary button: **Set up with Magpie**) | `https://usemagpie.ai/import#...` (API key stays in the URL `#` fragment and is never sent to a server) |
+| **CC Switch** | Quickly toggling local profiles for Claude Code and Gemini CLI | Shown in the expanded row for **Claude** and **Gemini** keys only (hidden for GPT keys, which route through Magpie) | `ccswitch://v1/import?...` |
+| **Cherry Studio** | All-in-one desktop chat and knowledge-base client | Available in the expanded row for **all keys (GPT, Claude, and Gemini)** with automatic model-family config | `cherrystudio://providers/api-keys?v=1&data=...` |
 
 ## 1. One-Click Import to Magpie (Recommended)
 
@@ -20,9 +20,9 @@ The DimiLinks Console ([API Keys](https://dimilinks.com/console/token)) provides
 
 ### Steps
 
-1. Go to [Console · API Keys](https://dimilinks.com/console/token) and expand the target key row.
-2. Open the setup guide, verify the endpoint URLs and model scope, and click **Add to Magpie**.
-3. Your browser opens the Magpie import page where you can save the provider locally.
+1. Go to [Console · API Keys](https://dimilinks.com/console/token) and click **`Magpie`** directly in the target key's inline right-hand action bar (no need to expand the row).
+2. To inspect endpoint URLs or configure manually first, expand the row and click **Not installed or import failed? Set up manually**; the modal also provides **Set up with Magpie** at the top.
+3. Your browser opens the Magpie confirmation page where you can confirm adding or replacing the provider locally.
 
 ### Import Link Structure
 

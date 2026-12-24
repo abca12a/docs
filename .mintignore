@@ -2,11 +2,14 @@
 # .git, .github, .claude, .agents, .idea, node_modules,
 # README.md, LICENSE.md, CHANGELOG.md, CONTRIBUTING.md
 
-# Drafts & non-published directories
+# Drafts & non-published directories / files
 drafts/
 *.draft.mdx
 docs/
 internal/
 scripts/
+data/
+AGENTS.md
+LICENSE
 .github/
 .githooks/

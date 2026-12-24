@@ -64,7 +64,7 @@ curl "https://api-direct.dimilinks.com/v1/images/edits" \
 
 ## モデル別の参照画像上限・追加料金・`n` 制約
 
-`/v1/images/edits` は `/v1/images/generations` と完全に同一のモデル機能テーブルおよび `400` 厳格バリデーションを共有しています。
+`/v1/images/edits` は `/v1/images/generations` と完全に同一のモデル機能テーブルおよび `400` 厳格バリデーションを共有しています。**複数枚編集（`n > 1`）では必ず非同期送信パラメータ**（`?async=true` または `wait_for_result=false`）を併用してください。同期リクエストで `n > 1` を渡すと即座に HTTP `400` となります（`gpt-image-2` の `1k` のみ `n > 1` が `1` に自動収束します）。
 
 | ユースケース | 推奨モデル | 参照画像上限 | 参照画像単価 | 最大 `n` | 注意点 |
 | --- | --- | ---: | --- | --- | --- |

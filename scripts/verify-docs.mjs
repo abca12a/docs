@@ -29,7 +29,7 @@ function collectPages(node, insidePages = false) {
 function walkFiles(dir) {
   const out = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (['.git', '.openviking', 'node_modules'].includes(entry.name)) continue
+    if (entry.name.startsWith('.') || entry.name === 'node_modules') continue
     const full = resolve(dir, entry.name)
     if (entry.isDirectory()) out.push(...walkFiles(full))
     else out.push(full)
@@ -93,6 +93,7 @@ const seenRedirectSources = new Set()
 for (const rule of redirects) {
   assert.ok(typeof rule.source === 'string' && rule.source.startsWith('/'), `Invalid redirect source: ${rule.source}`)
   assert.ok(typeof rule.destination === 'string' && rule.destination.startsWith('/'), `Invalid redirect destination: ${rule.destination}`)
+  assert.notEqual(rule.source, rule.destination, `Self-loop redirect detected: ${rule.source}`)
   assert.ok(!seenRedirectSources.has(rule.source), `Duplicate redirect source: ${rule.source}`)
   seenRedirectSources.add(rule.source)
   const destRel = rule.destination === '/' ? 'index.mdx' : `${rule.destination.slice(1)}.mdx`
@@ -104,6 +105,12 @@ for (const rule of redirects) {
   assert.ok(
     !existsSync(resolve(root, srcRel)),
     `Redirect source ${rule.source} collides with existing file ${srcRel}`,
+  )
+}
+for (const rule of redirects) {
+  assert.ok(
+    !seenRedirectSources.has(rule.destination),
+    `Chained redirect detected: ${rule.source} -> ${rule.destination}`,
   )
 }
 
@@ -187,6 +194,28 @@ function stripAllowedChineseApiLiterals(content) {
   )
 }
 
+function assertNoBareMdxSyntax(relPath, content) {
+  const withoutFrontmatter = content.replace(/^---\n[\s\S]*?\n---\n?/, '')
+  const withoutFences = withoutFrontmatter.replace(/```[\s\S]*?```/g, '')
+  const withoutInlineCode = withoutFences.replace(/`[^`\n]+`/g, '')
+  const withoutComments = withoutInlineCode.replace(/<!--[\s\S]*?-->/g, '')
+  const withoutJsxComponents = withoutComments.replace(/<\/?[A-Z][A-Za-z0-9]*(?:\s+[^<>]*)?\/?>/g, '')
+
+  const bareAngle = withoutJsxComponents.match(/<[a-zA-Z_][a-zA-Z0-9_-]*(?:\s[^<>]*)?>/)
+  assert.equal(
+    bareAngle,
+    null,
+    `${relPath} contains bare HTML/placeholder tag outside code spans: ${bareAngle?.[0]}`,
+  )
+
+  const bareBrace = withoutJsxComponents.match(/\{[^{}\n]+\}/)
+  assert.equal(
+    bareBrace,
+    null,
+    `${relPath} contains bare MDX expression outside code spans: ${bareBrace?.[0]}`,
+  )
+}
+
 // 5. Validate pages per language
 const targetLanguages = cnOnly ? ['cn'] : ['cn', 'en', 'jp']
 
@@ -215,6 +244,7 @@ for (const language of targetLanguages) {
     )
 
     assertNoForbiddenTerms(relPath, content)
+    assertNoBareMdxSyntax(relPath, content)
 
     // Verify frontmatter openapi binding
     const frontmatterMatch = content.match(/^---\n([\s\S]*?)\n---/)

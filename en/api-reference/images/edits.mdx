@@ -64,7 +64,7 @@ curl "https://api-direct.dimilinks.com/v1/images/edits" \
 
 ## Per-Model Reference Caps, Surcharges & `n` Hard Limits
 
-`/v1/images/edits` shares the exact same capability table and strict `400` validation rules as `/v1/images/generations`:
+`/v1/images/edits` shares the exact same capability table and strict `400` validation rules as `/v1/images/generations`. **Multi-image edits (`n > 1`) must use async submission** (such as `?async=true` or `wait_for_result=false`), otherwise synchronous requests return HTTP `400` immediately; `gpt-image-2` at `1k` automatically clamps `n > 1` down to `1`:
 
 | Use Case | Recommended Model | Max Reference Images | Reference Fee | Max `n` | Watch Out |
 | --- | --- | ---: | --- | --- | --- |
