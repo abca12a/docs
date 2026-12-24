@@ -1,0 +1,97 @@
+---
+title: "非同期画像タスクの照会（Tasks）"
+description: "GET /v1/tasks/{task_id} で非同期画像生成タスクの進捗をポーリングし、https://lmage2.dimilinks.com/p/img/* の 24 時間署名付き直リンクを正しく扱います。"
+openapi: "GET /v1/tasks/{task_id}"
+icon: "bars-progress"
+---
+
+非同期の画像生成リクエストを送信した後、レスポンスで返却される公開 `task_id`（プレフィックスは `task_`）を使って、最終ステータス `SUCCESS` または `FAILURE` になるまでポーリングします。
+
+## リクエスト URL
+
+```bash
+curl "https://api-direct.dimilinks.com/v1/tasks/task_xxx" \
+  -H "Authorization: Bearer $DIMILINKS_API_KEY"
+```
+
+ポーリング間隔は **3〜5 秒**（4K / 8K タスクは 5〜10 秒程度）を推奨します。
+
+## レスポンス例
+
+<Tabs>
+  <Tab title="処理中（IN_PROGRESS）">
+    ```json
+    {
+      "task_id": "task_xxx",
+      "status": "IN_PROGRESS",
+      "progress": "50%",
+      "fail_reason": "",
+      "created_at": 1798080000,
+      "finished_at": 0,
+      "data": {
+        "task_id": "task_xxx",
+        "status": "in_progress",
+        "data": []
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="完了（SUCCESS）">
+    ```json
+    {
+      "task_id": "task_xxx",
+      "status": "SUCCESS",
+      "progress": "100%",
+      "fail_reason": "",
+      "created_at": 1798080000,
+      "finished_at": 1798080060,
+      "data": {
+        "created": 1798080000,
+        "task_id": "task_xxx",
+        "status": "success",
+        "data": [
+          {
+            "url": "https://lmage2.dimilinks.com/p/img/img_xxx/0?exp=1798166400000&sig=...",
+            "file_id": "file_xxx"
+          }
+        ]
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="失敗（FAILURE）">
+    ```json
+    {
+      "task_id": "task_xxx",
+      "status": "FAILURE",
+      "progress": "100%",
+      "fail_reason": "service_unavailable",
+      "created_at": 1798080000,
+      "finished_at": 1798080045
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## タスクステータス遷移
+
+| ステータス値 | 意味 | クライアントの推奨動作 |
+| --- | --- | --- |
+| `NOT_START` / `SUBMITTED` / `QUEUED` | 受付済み・実行待ちキューに投入済み | ポーリングを継続 |
+| `IN_PROGRESS` | 画像を生成中 | ポーリングを継続（`progress` を表示可能） |
+| `SUCCESS` | 生成完了 | `data.data[].url` を読み取り表示または保存 |
+| `FAILURE` | 生成失敗（事前引き落とし額は自動返金されます） | `fail_reason` を表示し、プロンプト修正や再実行を許可 |
+
+## 画像署名付きリンクのルール（必読）
+
+タスク完了後、生成画像の配列はレスポンスボディの **`data.data[]`**（各要素に `url` を含む）に格納されます。
+
+<Warning>
+  **ドメインの綴りにご注意ください：先頭は小文字の `l`（`lmage2.dimilinks.com`）であり、`i`（`image2`）ではありません！**
+  相対パスに手動でプレフィックスを補完する際は、必ず `https://lmage2.dimilinks.com` であることを確認してください。
+</Warning>
+
+- **相対パスの補完**：`url` が `/p/img/` で始まる場合は、`https://lmage2.dimilinks.com` プレフィックスを結合して完全な URL にしてください。
+- **Bearer 認証不要でアクセス可能**：署名付き直リンクは `https://lmage2.dimilinks.com/p/img/{id}/{idx}?exp=...&sig=...` の形式であり、有効期限と改ざん防止署名が含まれているため、`Authorization: Bearer` ヘッダーの付与は**不要**です。
+- **有効期限 24 時間**：署名付きリンクの有効期限は約 **24 時間**です。画像を長期保存する必要がある場合は、タスク完了後に速やかにダウンロードし、自社のオブジェクトストレージへ転載してください。
+- **タスク ID と画像リソース ID の区別**：ポーリングには必ず送信 API が返却した公開タスク ID（`task_xxx`）を使用してください。画像 URL パス内の `img_xxx` を切り出して照会したり、旧パス `/v1/images/tasks/{task_id}` を呼び出したりしないでください。

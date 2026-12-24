@@ -1,56 +1,65 @@
 ---
-title: "エラー"
-description: "DimiLinks API のエラーレスポンス形式と一般的な HTTP ステータス。"
+title: "エラー処理（Errors）"
+description: "DimiLinks の各プロトコルにおけるエラーレスポンス構造、主な HTTP ステータスコードの意味、本番環境向けリトライ設計。"
 icon: "circle-exclamation"
 ---
 
-DimiLinks のエラーレスポンス形式は、対応するプロトコルに準拠します。
+DimiLinks は呼び出したプロトコル形式に合わせて標準的なエラー構造を返却するため、各公式 SDK でそのまま解析および例外ハンドリングを行えます。
 
-- `https://api-direct.dimilinks.com/v1/*`（OpenAI 互換）の API では、OpenAI 形式の `error` ラッパーを使用します。
-- `https://api-direct.dimilinks.com/v1/messages`（Anthropic ネイティブ）の API では、Anthropic ネイティブ形式 `{"type":"error","error":{...}}` を使用します。
+## エラーレスポンス形式
 
-OpenAI 形式（`/v1/*` エンドポイント）：
+<Tabs>
+  <Tab title="OpenAI 互換（/v1/*）">
+    ```json
+    {
+      "error": {
+        "message": "prompt は空にできません",
+        "type": "invalid_request_error",
+        "code": "invalid_request_error"
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Anthropic ネイティブ（/v1/messages）">
+    ```json
+    {
+      "type": "error",
+      "error": {
+        "type": "invalid_request_error",
+        "message": "messages は空にできません"
+      }
+    }
+    ```
+  </Tab>
+  <Tab title="Gemini ネイティブ（/v1beta/*）">
+    ```json
+    {
+      "error": {
+        "code": 400,
+        "message": "contents is required",
+        "status": "INVALID_ARGUMENT"
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
 
-```json
-{
-  "error": {
-    "message": "prompt は空にできません",
-    "type": "invalid_request_error",
-    "code": "invalid_request_error"
-  }
-}
-```
+## 主な HTTP ステータスコード
 
-Anthropic 形式（`/v1/messages` エンドポイント）：
-
-```json
-{
-  "type": "error",
-  "error": {
-    "type": "invalid_request_error",
-    "message": "messages は空にできません"
-  }
-}
-```
-
-## 一般的なエラー
-
-| HTTP | code | 意味 | 呼び出し側の対応 |
+| HTTP ステータスコード | 代表的な `code` / `type` | 主な原因 | 呼び出し側の推奨対応 |
 | ---: | --- | --- | --- |
-| `400` | `invalid_request_error` / `invalid_reference_image` | パラメータの誤り、空の prompt、参照画像の異常 | パラメータを修正するようユーザーに案内 |
-| `401` | `missing_api_key` / `invalid_api_key` | キーがない、または無効 | キーの設定を確認 |
-| `402` | `insufficient_balance` | 残高不足 | チャージまたは管理者への連絡を案内 |
-| `403` | `model_not_allowed` | 現在のキーにモデルの権限がない、または利用可能グループとモデルの `enable_groups` に共通項がない | モデルの許可リストを確認し、[モデルグループと料金](/jp/api-reference/groups-and-pricing) を参考に `group` を調整するかキーを変更 |
-| `404` | `not_found` | タスクが存在しない、または現在のユーザーに属していない | ポーリングを停止 |
-| `429` | `rate_limit_rpm` / `rate_limit_tpm` | レート制限 | バックオフ後に再試行し、並行数を減らす |
-| `500` | `internal_error` / `billing_error` | サービス内部エラー | ログを記録し、後で再試行 |
-| `502` / `503` | `service_unavailable` | モデルサービスが一時的に利用不可 | ユーザーによる再試行を許可可能 |
+| `400` | `invalid_request_error` / `invalid_reference_image` | 必須パラメータ不足や範囲外；画像生成の未対応／未知の解像度（`0.5k`/`3k` など）、`n` や参照画像枚数がモデル上限を超過 | リトライせず、`error.message` をそのまま呼び出し元へ返してパラメータを修正してください |
+| `401` | `missing_api_key` / `invalid_api_key` | 認証ヘッダー欠落、キー無効、無効化済み、または有効期限切れ | キー設定と環境変数を確認し、サイレントリトライしないでください |
+| `402` | `insufficient_balance` | アカウント残高不足、またはキーの総利用枠／日次・週次・月次上限に到達 | チャージまたはトークン周期上限の調整を案内してください |
+| `403` | `model_not_allowed` | キーのグループとモデルの `enable_groups` に共通部分がない、`group` 手動指定で二重スペースが抜けた、IP が許可リスト外、またはモデル許可リスト未登録 | キーのグループと[グループと課金ルール](/jp/api-reference/groups-and-pricing)を確認してください |
+| `404` | `not_found` | タスク ID が存在しないか別アカウントのもの；未実装ルート（`:countTokens` や `/v1/v1/messages` の誤指定など）を呼び出した | 即座にポーリングを停止し、リクエスト URL またはタスク ID を確認してください |
+| `429` | `rate_limit_rpm` / `rate_limit_tpm` | リクエスト頻度またはスループットがレート制限に到達 | 指数バックオフ（Exponential Backoff）でリトライし、同時実行数を下げてください |
+| `500` | `internal_error` / `billing_error` | サーバー内部の処理異常 | 発生時刻とモデル ID を記録し、冪等性に応じてリトライ可否を判断してください |
+| `502` / `503` / `504` | `service_unavailable` / `timeout` | モデルサービスの一時的な混雑またはゲートウェイタイムアウト | チャットや照会 API は指数バックオフでリトライ可能。**動画生成送信は無条件に再送しないでください** |
 
-## 処理上の推奨事項
+## 本番環境向けフォールトトレランス設計
 
-- `400` では `error.message` をそのままユーザーに表示し、入力を修正できるようにします。
-- `401` / `403` ではキーまたはモデル権限の確認を促し、暗黙に再試行しないでください。
-- `429` では指数バックオフを使用し、並行数を減らしてください。すぐに高頻度で再試行しないでください。
-- `5xx` / `502` / `503` ではユーザーによる再試行を許可できますが、原因調査のためログを記録してください。
-- タスク API が `404` を返したら、不要なリクエストを避けるためすぐにポーリングを停止してください。
-- 同じビジネスロジックから 2 種類のプロトコルを呼び出す場合は、HTTP クライアント側で「`error.message` または `error.error.message` を読み取る」処理を共通化し、呼び出し元ごとに互換処理を重複実装しないことを推奨します。
+- **統一エラー抽出関数**：複数プロトコルを併用するサービスでは、`body?.error?.message ?? body?.message` のように共通関数で可読エラーメッセージを抽出することを推奨します。
+- **リトライ可否の切り分け**：`400`、`401`、`402`、`403`、`404` は自動リトライ対象外とし、`429` および `502`/`503` はジッター付き指数バックオフ（Jittered Backoff）で回数制限付きリトライを行ってください。
+- **ストリーミング中断時の扱い**：SSE ストリーミングが正常終了マーカー（`data: [DONE]` や `message_stop`）を受信する前に切断された場合は、不完全な応答とみなしアプリケーション層で再実行可否を判断してください。
+- **非同期タスクの重複課金防止**：`POST /v1/videos` は非冪等 API のため、タイムアウト時は必ず[コンソール · 利用ログ](https://dimilinks.com/console/logs)を確認してから再送信を判断してください。

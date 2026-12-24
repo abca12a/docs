@@ -1,0 +1,152 @@
+---
+title: "画像生成（Generations）"
+description: "POST /v1/images/generations を通じて稼働中の全 14 画像生成モデルを呼び出します。1K〜8K 解像度、6 段階画質、参照画像、非同期タスクに対応しています。"
+openapi: "POST /v1/images/generations"
+icon: "image"
+---
+
+`POST /v1/images/generations` は DimiLinks の `生图` グループ配下にある稼働中の全 **14 モデル**（GPT-Image 2 / 2.5 / 2.6 および Nano Banana / Gemini 画像シリーズ）を統一的にサポートしており、Text-to-Image に加えて `image_urls` を渡した Image-to-Image にも対応します。
+
+<Note>
+  `?async=true` の付与（またはリクエストボディに `"wait_for_result": false` を指定）による非同期フローを強く推奨します。高解像度（特に 4K / 8K）の生成には時間がかかるため、同期待機ではゲートウェイやクライアント側でタイムアウトしやすくなります。
+</Note>
+
+## リクエスト URL
+
+```http
+POST https://api-direct.dimilinks.com/v1/images/generations?async=true
+Content-Type: application/json
+Authorization: Bearer <DIMILINKS_API_KEY>
+```
+
+以下のいずれかの方法で非同期送信を有効にできます。
+- クエリパラメータ：`?async=true` または `?wait_for_result=false`
+- リクエストヘッダー：`Prefer: respond-async`
+- リクエストボディ：`"wait_for_result": false`
+
+## リクエスト例
+
+<Tabs>
+  <Tab title="テキストから画像生成（GPT-Image 2.5 + 画質指定）">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/images/generations?async=true" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "gpt-image-2.5-flare",
+        "prompt": "ミニマルな工業デザイン風のワイヤレスイヤホン製品写真、ソフトボックス照明のスタジオ、純白背景",
+        "n": 2,
+        "size": "16:9",
+        "resolution": "2k",
+        "quality": "high",
+        "output_format": "png"
+      }'
+    ```
+  </Tab>
+  <Tab title="8K 超高精細生成（Nano Banana 3）">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/images/generations?async=true" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "gemini-nano-banana-3",
+        "prompt": "朝霧に包まれた富士山と建築物の風景写真、超高精細な質感、自然光",
+        "n": 1,
+        "size": "16:9",
+        "resolution": "8k"
+      }'
+    ```
+  </Tab>
+  <Tab title="参照画像からの生成（Image-to-Image）">
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/images/generations?async=true" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "gpt-image-2",
+        "prompt": "製品の輪郭を維持したまま、背景を木製テーブルのあるカフェへ変更し、暖かい午後の自然光を当てる",
+        "n": 1,
+        "size": "1:1",
+        "resolution": "2k",
+        "image_urls": [
+          "https://example.com/product.png"
+        ]
+      }'
+    ```
+  </Tab>
+</Tabs>
+
+非同期送信時のレスポンス：
+
+```json
+{
+  "created": 1798080000,
+  "task_id": "task_xxx",
+  "data": []
+}
+```
+
+`task_id` を取得したら、[非同期画像タスクの照会](/jp/api-reference/images/tasks)を呼び出して最終的な画像署名付き URL を取得してください。
+
+## 主なパラメータ
+
+| パラメータ | 型 | デフォルト値 | 説明 |
+| --- | --- | --- | --- |
+| `model` | string | `gpt-image-2` | モデル ID。稼働中の全 14 モデルは下表および[モデルと料金一覧](/jp/models/overview)をご覧ください。 |
+| `prompt` | string | 必須 | 画像生成または編集のプロンプト。 |
+| `resolution` | string | モデル既定 | 解像度プラン：`1k` / `2k` / `4k` / `8k`。**事前の厳格バリデーション対象**のため、未対応または未知の値を指定すると即座に `400` を返します。互換エイリアス：`image_size` / `scale` / `upscale`。 |
+| `size` | string | `1:1` | アスペクト比（`1:1`、`3:2`、`2:3`、`4:3`、`3:4`、`16:9`、`9:16`、`21:9`、`9:21`）での指定を推奨しますが、具体的なピクセル値 `WxH` も指定できます。 |
+| `quality` | string | `auto` | `gpt-image-2.5` および `gpt-image-2.6` シリーズは 6 段階の画質に対応：`low` / `medium` / `high` / `xhigh` / `max` / `auto`（`auto` は `high` と同額）。 |
+| `n` | integer | `1` | 1 回の生成枚数。モデルおよび解像度ごとの上限が厳格に適用されます（下表参照）。 |
+| `image_urls` | string \| array \| object | 空 | JSON 形式の参照画像リスト（HTTPS URL、Data URL、または純粋な Base64 に対応、1 枚あたり 20 MB 以下）。互換エイリアス：`reference_images`、`images`、`image`、`input_images`。 |
+| `mask_url` | string | 空 | インペインティング用マスク。参照画像と併用します。 |
+| `output_format` | string | 空 | 出力形式：`png` / `jpeg` / `webp`。 |
+| `output_compression` | integer | 空 | `jpeg` / `webp` 出力時の圧縮品質。 |
+| `background` | string | 空 | 背景設定：`auto` / `transparent` / `opaque`。 |
+| `moderation` | string | 空 | コンテンツモデレーションレベル：`auto` / `low`。 |
+| `wait_for_result` | boolean | `true` | `false` を指定すると非同期送信モードになります。 |
+| `response_format` | string | `url` | `b64_json` を指定すると Base64 で直接返却されます（大解像度や高並行環境での常時利用は非推奨）。 |
+
+## 事前の厳格バリデーションルール（HTTP 400）
+
+<Warning>
+  画像生成ゲートウェイはパラメータに対して**事前の厳格な検証**を実施しており、課金と出力の 100% 一致を保証するため、解像度のサイレントなダウングレードや超過パラメータの黙殺を行いません。
+  - 未知の解像度（`0.5k`、`3k` など）や対象モデルが未対応の解像度（`gpt-image-2.6-ext-*` や `gemini-3.1-flash-lite-image-ext` に対する `2k`/`4k` など）を指定した場合 → **即座に HTTP 400 を返却**。
+  - 1 枚生成専用モデル（すべての `-ext` モデル、`nano-banana-pro`）や任意モデルの `8k` に対して `n > 1` を指定した場合 → **即座に HTTP 400 を返却**。
+  - 参照画像枚数がモデル上限を超過した場合（例：`gpt-image-2.6-flare` / `sunburst` に 2 枚以上渡す）または 1 枚あたり 20 MB を超えた場合 → **即座に HTTP 400 を返却**。
+</Warning>
+
+## 14 画像モデルの機能と上限早見表
+
+すべての画像生成モデルは **`生图`** グループ（倍率 `1`）に属し、解像度（および画質）別の固定単価で課金されます。
+
+| モデルシリーズ | 対応解像度 | 6 段階 `quality` | 最大 `n` | 参照画像上限 | 参照画像追加料金 |
+| --- | --- | --- | --- | ---: | --- |
+| `gpt-image-2` | `1k` / `2k` / `4k` | 非対応 | `1k`: 1；`2k`/`4k`: 4 | 9 枚 | なし |
+| `gpt-image-2.5-flare` / `gpt-image-2.5-sunburst` | `1k` / `2k` / `4k` | **対応** | `1k`〜`4k` すべて **4** | 9 枚 | **+¥0.06/枚** |
+| `gpt-image-2.5-ext-flare` / `gpt-image-2.5-ext-sunburst` | `1k` / `2k` / `4k` | 対応（同解像度同額） | **1** 固定 | **15 枚** | なし |
+| `gpt-image-2.6-flare` / `gpt-image-2.6-sunburst` | `1k` / `2k` / `4k` | **対応** | `1k`〜`4k` すべて **4** | **1 枚のみ** | **+¥0.06/枚** |
+| `gpt-image-2.6-ext-flare` / `gpt-image-2.6-ext-sunburst` | **`1k` のみ** | 対応（固定 ¥0.10） | **1** 固定 | **15 枚** | なし |
+| `nano-banana-pro` | `1k` / `2k` / `4k` | 非対応 | **1** 固定 | 14 枚 | なし |
+| `gemini-nano-banana-2.1-ext` | `1k` / `2k` / `4k` | 非対応 | **1** 固定 | **15 枚** | なし |
+| `gemini-3.1-flash-lite-image-ext` | **`1k` のみ**（常に 1024×1024） | 非対応 | **1** 固定 | **15 枚** | なし |
+| `gemini-nano-banana-3` | `1k` / `2k` / `4k` / **`8k`** | 非対応 | `1k`〜`4k`: 4；**`8k`: 1** | 14 枚 | **+¥0.02/枚** |
+| `gemini-nano-banana-3-ext` | `1k` / `2k` / `4k` / **`8k`** | 非対応 | **1** 固定 | 14 枚 | なし |
+
+各解像度および 6 段階画質の正確な単価表は[モデルと料金一覧](/jp/models/overview)をご確認ください。
+
+## 主なアスペクト比とピクセル解像度の対応表
+
+`size` にアスペクト比を指定した場合、サービス側で 16 ピクセル単位に整列した解像度へマッピングされます（1K / 2K / 4K の例）。
+
+| `size` 比率 | 1K ピクセル | 2K ピクセル | 4K ピクセル |
+| --- | ---: | ---: | ---: |
+| `1:1` / `auto` | `1024x1024` | `2048x2048` | `2880x2880` |
+| `3:2` | `1008x672` | `2016x1344` | `3504x2336` |
+| `2:3` | `672x1008` | `1344x2016` | `2336x3504` |
+| `4:3` | `1024x768` | `2048x1536` | `3264x2448` |
+| `3:4` | `768x1024` | `1536x2048` | `2448x3264` |
+| `16:9` | `1024x576` | `2048x1152` | `3840x2160` |
+| `9:16` | `576x1024` | `1152x2048` | `2160x3840` |
+| `21:9` | `1008x432` | `2016x864` | `3696x1584` |
+| `9:21` | `432x1008` | `864x2016` | `1584x3696` |

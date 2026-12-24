@@ -1,110 +1,148 @@
 ---
 title: "クイックスタート"
-description: "5 分で Claude の対話リクエストを実行します。"
+description: "30 秒で認証を完了し、curl、Python、または Node.js で DimiLinks API の初回チャット呼び出しを実行します。"
 icon: "rocket"
 ---
 
-このページでは、`chat/completions` を 1 回呼び出す最小構成を示します。画像と動画は異なるエンドポイントを使用するため、対話リクエストを確認した後、ページ末尾のリンクから連携を進めてください。
+このページでは、API キーの作成、グループの確認、および最初のチャットリクエスト（ストリーミング出力を含む）までを案内します。すべてのリクエストはサーバーサイドまたは信頼できるローカル環境から実行し、ブラウザのフロントエンドコードや公開クライアントパッケージに API キーを含めないでください。
 
-## 1. API Key を準備する
+<Steps>
+  <Step title="API キーを作成してグループを確認する">
+    [DimiLinks コンソール · API キー](https://dimilinks.com/console/token) で新しいキーを作成し、ローカル環境変数として保存します。
 
-コンソールで Bearer キーを作成し、環境変数に保存します。すべてのリクエストはサーバーから送信し、キーをブラウザやクライアントの配布パッケージに含めないでください。
+    ```bash
+    export DIMILINKS_API_KEY="sk-..."
+    ```
 
-```bash
-export DIMILINKS_API_KEY="sk-..."
-```
+    <Note>
+      **先にグループを確認してからモデルを選択してください**：DimiLinks のモデルはグループ単位で開放されています。例えば `gpt-6.3-astra` は `Open ai 特价 pro 不降智`（デフォルト自動グループ）/ `Open ai 特价` / `Open ai  UltraFast` に、`claude-sonnet-5-6` は `Claude Code  MAX` に、`gemini-4-neon` は `Gemini` に、中国系モデルは `国模 特价` に属します。詳細は[グループと課金ルール](/jp/api-reference/groups-and-pricing)をご覧ください。
+    </Note>
+  </Step>
 
-```http
-Authorization: Bearer <DIMILINKS_API_KEY>
-Content-Type: application/json
-```
+  <Step title="初回チャットリクエストを送信する（OpenAI 互換）">
+    Base URL に `https://api-direct.dimilinks.com/v1` を指定し、主力テキストモデルを呼び出します（以下は `gpt-6.3-astra` の例ですが、キーのグループに応じて `claude-sonnet-5-6`、`gemini-4-neon`、`deepseek-v4-pro` などに切り替えられます）。
 
-## 2. Claude の対話を呼び出す（OpenAI 互換エンドポイント）
+    <Tabs>
+      <Tab title="curl">
+        ```bash
+        curl "https://api-direct.dimilinks.com/v1/chat/completions" \
+          -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{
+            "model": "gpt-6.3-astra",
+            "messages": [
+              {"role": "system", "content": "あなたは簡潔に回答する日本語の技術アシスタントです。"},
+              {"role": "user", "content": "量子トンネル効果とは何かを一文で説明してください。"}
+            ]
+          }'
+        ```
+      </Tab>
+      <Tab title="Python">
+        ```python
+        import os
+        from openai import OpenAI
 
-```bash
-curl "https://api-direct.dimilinks.com/v1/chat/completions" \
-  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "claude-sonnet-5",
-    "messages": [
-      {"role": "system", "content": "あなたは簡潔に答える日本語アシスタントです。"},
-      {"role": "user", "content": "冥王星とは何か、一文で説明してください。"}
-    ]
-  }'
-```
+        client = OpenAI(
+            api_key=os.environ["DIMILINKS_API_KEY"],
+            base_url="https://api-direct.dimilinks.com/v1",
+        )
 
-レスポンス（抜粋）：
+        resp = client.chat.completions.create(
+            model="gpt-6.3-astra",
+            messages=[
+                {"role": "system", "content": "あなたは簡潔に回答する日本語の技術アシスタントです。"},
+                {"role": "user", "content": "量子トンネル効果とは何かを一文で説明してください。"},
+            ],
+        )
 
-```json
-{
-  "id": "chatcmpl_xxx",
-  "object": "chat.completion",
-  "model": "claude-sonnet-5",
-  "choices": [
+        print(resp.choices[0].message.content)
+        ```
+      </Tab>
+      <Tab title="Node.js">
+        ```ts
+        import OpenAI from 'openai'
+
+        const client = new OpenAI({
+          apiKey: process.env.DIMILINKS_API_KEY,
+          baseURL: 'https://api-direct.dimilinks.com/v1',
+        })
+
+        const resp = await client.chat.completions.create({
+          model: 'gpt-6.3-astra',
+          messages: [
+            { role: 'system', content: 'あなたは簡潔に回答する日本語の技術アシスタントです。' },
+            { role: 'user', content: '量子トンネル効果とは何かを一文で説明してください。' },
+          ],
+        })
+
+        console.log(resp.choices[0].message.content)
+        ```
+      </Tab>
+    </Tabs>
+
+    成功レスポンス（抜粋）：
+
+    ```json
     {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": "冥王星は太陽系の外縁部にある準惑星で、かつては第9惑星に分類されていました。"
-      },
-      "finish_reason": "stop"
+      "id": "chatcmpl_xxx",
+      "object": "chat.completion",
+      "model": "gpt-6.3-astra",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "量子トンネル効果とは、微視的な粒子がポテンシャル障壁より低いエネルギーであっても、一定の確率で障壁をすり抜けて反対側へ到達する現象です。"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 34,
+        "completion_tokens": 38,
+        "total_tokens": 72
+      }
     }
-  ],
-  "usage": {
-    "prompt_tokens": 32,
-    "completion_tokens": 24,
-    "total_tokens": 56
-  }
-}
-```
+    ```
+  </Step>
 
-`model` を `gpt-5.5`、`gpt-5.6-terra`、`qwen3.7-max` などに変更すると、同じキーでほかのテキストモデルを呼び出せます。
+  <Step title="ストリーミング出力（SSE）を有効にする">
+    リクエストボディに `"stream": true` を追加すると、ゲートウェイが `text/event-stream` 形式でチャンクごとに応答を配信し、最後に `data: [DONE]` で終了します。
 
-## 3. Anthropic ネイティブプロトコルを使う（Claude SDK / Claude Code に推奨）
+    ```bash
+    curl "https://api-direct.dimilinks.com/v1/chat/completions" \
+      -H "Authorization: Bearer $DIMILINKS_API_KEY" \
+      -H "Content-Type: application/json" \
+      -N \
+      -d '{
+        "model": "gpt-6.3-astra",
+        "stream": true,
+        "messages": [
+          {"role": "user", "content": "星空についての4行の短い詩を書いてください"}
+        ]
+      }'
+    ```
+  </Step>
 
-完全なリクエストは、統一されたリクエスト URL の `/v1/messages` に送信されます。Anthropic 公式 SDK または Claude Code を使用する場合は、クライアントの `base_url` に `https://api-direct.dimilinks.com/` を指定し、クライアントに `/v1/messages` を自動追加させてください。
+  <Step title="必要に応じてネイティブプロトコルへ切り替える">
+    Anthropic または Gemini の公式 SDK を利用する場合は、ネイティブ機能（Prompt Caching、ネイティブ Tool Use、思考モードなど）を最大限に活用するため、ネイティブエンドポイントをご利用ください。
 
-```bash
-curl "https://api-direct.dimilinks.com/v1/messages" \
-  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
-  -H "anthropic-version: 2023-06-01" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "claude-sonnet-5",
-    "max_tokens": 256,
-    "messages": [
-      {"role": "user", "content": "こんにちは"}
-    ]
-  }'
-```
+    - **Anthropic Messages**（`Claude Code  MAX` グループのキーが必要）：`POST https://api-direct.dimilinks.com/v1/messages`（SDK の `base_url` は `https://api-direct.dimilinks.com/`）。詳細は[Anthropic Messages](/jp/api-reference/messages/create)をご覧ください。
+    - **Gemini ネイティブ `/v1beta`**（`Gemini` グループのキーが必要）：`POST https://api-direct.dimilinks.com/v1beta/models/gemini-4-neon:generateContent`。詳細は[Gemini ネイティブチャット](/jp/api-reference/gemini/generate-content)をご覧ください。
+  </Step>
+</Steps>
 
-詳しくは [Anthropic Messages](/jp/api-reference/chat/anthropic-messages) を参照してください。
+## 初回呼び出しでよくある注意点
 
-## 4. ストリーミング出力に切り替える
+| 現象 | 主な原因 | 対処方法 |
+| --- | --- | --- |
+| `403 model_not_allowed` | キーの所属グループに対象モデルが含まれていない、または `group` 明示指定時に半角スペース 2 つを落としている | コンソールでキーのグループを確認するか、`GET /api/pricing` が返す正確なグループ文字列と照合してください |
+| `404` かつパスが `/v1/v1/messages` になる | Anthropic SDK / Claude Code の `base_url` に `/v1` を余分に付けた | `https://api-direct.dimilinks.com/` に修正してください |
+| `401 invalid_api_key` | 環境変数がエクスポートされていない、引用符で途切れた、またはトークンが無効化されている | `curl https://api-direct.dimilinks.com/v1/models` で最小限の疎通確認を行ってください |
 
-```bash
-curl "https://api-direct.dimilinks.com/v1/chat/completions" \
-  -H "Authorization: Bearer $DIMILINKS_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "claude-sonnet-5",
-    "stream": true,
-    "messages": [
-      {"role": "user", "content": "深海をテーマにした四行詩を書いてください"}
-    ]
-  }'
-```
+## 次のステップ
 
-サーバーは `text/event-stream` で一連の `data: {...}` 差分イベントを返し、最後に `data: [DONE]` で終了します。詳しくは [Chat completions](/jp/api-reference/chat/completions) を参照してください。
-
-## 5. 次のステップ
-
-- 現在利用できるモデルを確認し、最新モデルを選ぶ：[モデルの選択と更新](/jp/api-reference/model-guide)
-- Claude Code で Claude を利用する：[Claude Code](/jp/api-reference/integrations/claude-code)
-- Codex CLI で GPT を利用する：[Codex CLI](/jp/api-reference/integrations/codex-cli)
-- Cursor / Continue / Zed / Cherry Studio などの IDE を設定する：[VS Code とその他の IDE](/jp/api-reference/integrations/vscode-and-ides)
-- コンソールから CC Switch / Cherry Studio にワンクリックでインポートする：[CC Switch / Cherry Studio ワンクリックインポート](/jp/api-reference/integrations/ccswitch)
-- 画像タスクを送信する：[画像を生成](/jp/api-reference/images/gpt-image-2/generation)
-- 動画タスクを送信する：[動画を生成](/jp/api-reference/videos/grok-imagine-video/generation)
-- タスクの進行状況を照会する：[画像タスクを取得](/jp/api-reference/images/gpt-image-2/tasks)
+- 周期トークン上限、IP 許可リスト、コンソール全機能を確認する：[コンソールとキー管理](/jp/guides/console-and-keys)
+- Claude Code、Codex CLI、Gemini CLI、各種 IDE を連携する：[クライアントワンクリック連携](/jp/integrations/one-click-setup)
+- 全 63 モデルの稼働状況と料金ルールを確認する：[モデルと料金一覧](/jp/models/overview)
+- 1K〜8K 画像生成や動画生成を行う：[画像生成](/jp/api-reference/images/generations) · [動画生成](/jp/api-reference/videos/generations)

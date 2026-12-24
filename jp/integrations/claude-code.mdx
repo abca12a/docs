@@ -1,0 +1,63 @@
+---
+title: "Claude Code 連携"
+description: "Anthropic 公式 Claude Code CLI を DimiLinks に接続し、Claude Sonnet 5.6 / Opus 5.6 などのコーディング・推論モデルを利用します。"
+icon: "robot"
+---
+
+[Claude Code](https://docs.claude.com/en/docs/claude-code) は Anthropic ネイティブ Messages プロトコルを使用します。DimiLinks コンソールで **`Claude Code  MAX`** グループ（`Code` と `MAX` の間は半角スペース 2 つ）に属するキーを用意するだけで素早く連携できます。
+
+<Warning>
+  `ANTHROPIC_BASE_URL` には必ず **`https://api-direct.dimilinks.com/`**（`/v1` なし）を指定してください。Claude Code は末尾に `/v1/messages` を自動付与するため、`/v1` を含めると `/v1/v1/messages` となり `404` が返ります。
+</Warning>
+
+## 方法 1：ワンクリックインポート（推奨）
+
+**Magpie** または **CC Switch** を使うと手入力なしで設定できます。
+
+1. [コンソール · API キー](https://dimilinks.com/console/token) でグループ `Claude Code  MAX` のキーを作成します。
+2. キー行を展開し、**Add to Magpie** または **CC Switch へインポート**（ツールは `Claude` を選択）をクリックします。
+3. ツール側で `https://api-direct.dimilinks.com/` とキーが自動設定されます。CC Switch で該当プロバイダーを有効化すれば、そのまま `claude` を起動できます。
+
+詳細は[クライアントワンクリックインポート](/jp/integrations/one-click-setup)をご覧ください。
+
+## 方法 2：環境変数を手動設定する
+
+切替ツールを使用しない場合は、ターミナルで 2 つの環境変数をエクスポートするだけで利用できます。
+
+<Tabs>
+  <Tab title="macOS / Linux (Bash / Zsh)">
+    ```bash
+    export ANTHROPIC_BASE_URL="https://api-direct.dimilinks.com/"
+    export ANTHROPIC_AUTH_TOKEN="sk-..."
+    claude
+    ```
+  </Tab>
+  <Tab title="Windows (PowerShell)">
+    ```powershell
+    $env:ANTHROPIC_BASE_URL = "https://api-direct.dimilinks.com/"
+    $env:ANTHROPIC_AUTH_TOKEN = "sk-..."
+    claude
+    ```
+  </Tab>
+</Tabs>
+
+上記 2 行を `~/.zshrc`、`~/.bashrc`、または PowerShell Profile に追記しておくと恒久的に有効になります。プロジェクトディレクトリごとにキーを切り替えたい場合は `direnv` や `mise` の併用をおすすめします。
+
+## 推奨主力モデル
+
+Claude Code を起動した後は、`/model` コマンドでいつでもモデルを切り替えられます（いずれも `Claude Code  MAX` グループ所属）。
+
+| 用途 | 推奨モデル ID | 説明 |
+| --- | --- | --- |
+| 日常のコーディング・リファクタリング（最推奨） | `claude-sonnet-5-6` | 速度・品質・コストのバランスが最も優れています |
+| 複雑なアーキテクチャ設計・高度な推論 | `claude-opus-5-6` | フラッグシップ級の推論力と超長文コンテキスト対応 |
+| 高速補完・軽量バッチ処理 | `claude-haiku-5-5` | 超高速応答、100K トークン以内は低コスト段階課金 |
+
+Claude シリーズの全モデル一覧は[モデルと料金一覧](/jp/models/overview)をご覧ください。
+
+## よくある質問
+
+- **`404 Not Found`**：`ANTHROPIC_BASE_URL` の末尾に `/v1` を余分に付けていないか確認してください。
+- **`401 Invalid token`**：`ANTHROPIC_AUTH_TOKEN` が正しくエクスポートされており、引用符で途切れていないか確認してください。
+- **`403 model_not_allowed`**：キーが `Claude Code  MAX` グループに紐付いていないか、モデル許可リストに対象モデルが含まれていません。
+- **最小構成での疎通確認**：[Anthropic Messages](/jp/api-reference/messages/create) の `curl` 例を直接実行してください。`curl` は成功するのに Claude Code のみタイムアウトする場合は、ローカルのプロキシやネットワーク設定をご確認ください。

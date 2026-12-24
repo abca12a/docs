@@ -1,0 +1,149 @@
+---
+title: "Gemini ネイティブチャット（/v1beta）"
+description: "POST /v1beta/models/{model}:generateContent を通じて Gemini ネイティブプロトコルで Gemini 4 Neon / Carbon / Hydrogen および 3.8 Flash を呼び出します。"
+openapi: "POST /v1beta/models/{model}:generateContent"
+icon: "gem"
+---
+
+DimiLinks は Gemini ネイティブ `/v1beta` プロトコルエンドポイントを完全開放しており、`Gemini` グループ配下の `gemini-4-neon`、`gemini-4-carbon`、`gemini-4-hydrogen`、`gemini-3.8-flash` に対応しています。Google 公式 GenAI SDK や Gemini CLI から直接接続できるほか、[OpenAI 互換チャット](/jp/api-reference/chat/completions)からも同じモデル群を呼び出せます。
+
+## リクエスト URL と認証
+
+```http
+POST https://api-direct.dimilinks.com/v1beta/models/{model}:generateContent
+Content-Type: application/json
+x-goog-api-key: <DIMILINKS_API_KEY>
+```
+
+認証は以下の 3 方式に対応しています（リクエストヘッダーの使用を推奨します）。
+- `x-goog-api-key: <DIMILINKS_API_KEY>`（Google SDK デフォルト）
+- `Authorization: Bearer <DIMILINKS_API_KEY>`
+- `?key=<DIMILINKS_API_KEY>`（互換クエリパラメータ。本番環境ログへの露出を防ぐため非推奨）
+
+## 同期生成サンプル
+
+```bash
+curl "https://api-direct.dimilinks.com/v1beta/models/gemini-4-neon:generateContent" \
+  -H "x-goog-api-key: $DIMILINKS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "systemInstruction": {
+      "parts": [{"text": "あなたは簡潔に説明する技術ドキュメントの専門家です。"}]
+    },
+    "contents": [
+      {
+        "role": "user",
+        "parts": [{"text": "コネクションプールとは何かを二文で説明してください。"}]
+      }
+    ],
+    "generationConfig": {
+      "temperature": 0.4,
+      "maxOutputTokens": 512
+    }
+  }'
+```
+
+レスポンス例（抜粋）：
+
+```json
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "コネクションプールとは、アプリケーションの起動時または実行時にネットワーク接続やデータベース接続をあらかじめ確保し再利用する仕組みです。頻繁な接続確立と切断に伴うハンドシェイクのオーバーヘッドを抑え、レイテンシ削減と同時接続数の制御を実現します。"
+          }
+        ]
+      },
+      "finishReason": "STOP"
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 24,
+    "candidatesTokenCount": 52,
+    "totalTokenCount": 76
+  }
+}
+```
+
+## ストリーミング出力（`:streamGenerateContent`）
+
+パス末尾のアクションを `:streamGenerateContent?alt=sse` に変更すると、SSE によるストリーミング応答が有効になります。
+
+```bash
+curl "https://api-direct.dimilinks.com/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse" \
+  -H "x-goog-api-key: $DIMILINKS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -N \
+  -d '{
+    "contents": [
+      {
+        "role": "user",
+        "parts": [{"text": "星間航行についての4行の詩を書いてください"}]
+      }
+    ]
+  }'
+```
+
+## Gemini モデル一覧の取得
+
+```bash
+curl "https://api-direct.dimilinks.com/v1beta/models" \
+  -H "x-goog-api-key: $DIMILINKS_API_KEY"
+```
+
+## 公式 Google GenAI SDK サンプル
+
+<Tabs>
+  <Tab title="Python (google-genai)">
+    ```python
+    import os
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(
+        api_key=os.environ["DIMILINKS_API_KEY"],
+        http_options=types.HttpOptions(base_url="https://api-direct.dimilinks.com"),
+    )
+
+    resp = client.models.generate_content(
+        model="gemini-4-neon",
+        contents="構造化ログの利用が推奨される理由を3点にまとめてください。",
+    )
+    print(resp.text)
+    ```
+  </Tab>
+  <Tab title="Node.js (@google/genai)">
+    ```ts
+    import { GoogleGenAI } from '@google/genai'
+
+    const ai = new GoogleGenAI({
+      apiKey: process.env.DIMILINKS_API_KEY,
+      httpOptions: { baseUrl: 'https://api-direct.dimilinks.com' },
+    })
+
+    const resp = await ai.models.generateContent({
+      model: 'gemini-4-neon',
+      contents: '構造化ログの利用が推奨される理由を3点にまとめてください。',
+    })
+    console.log(resp.text)
+    ```
+  </Tab>
+</Tabs>
+
+## 稼働中の Gemini モデル早見表
+
+| モデル ID | 適用シーン | 所属グループ |
+| --- | --- | --- |
+| `gemini-4-neon` | 総合主力・コード開発・マルチモーダル理解 | `Gemini`（0.5×） |
+| `gemini-4-carbon` | 深い推論・高難度タスク | `Gemini`（0.5×） |
+| `gemini-4-hydrogen` | バランス重視の日常利用 | `Gemini`（0.5×） |
+| `gemini-3.8-flash` | 超低遅延・高頻度の軽量タスク | `Gemini`（0.5×） |
+
+## 既知のプロトコル境界
+
+<Warning>
+  **`:countTokens` エンドポイントは未実装です**：`POST /v1beta/models/{model}:countTokens` へのリクエストは HTTP `404` を即座に返します（誤って課金チャットとして処理されることはありません）。コンテキスト長の見積もりが必要な場合はローカルで概算するか、本番レスポンスの `usageMetadata` を直接参照してください。
+</Warning>
